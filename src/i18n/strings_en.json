@@ -130,6 +130,7 @@
     "cycle": "The estimates repeat in a cycle.",
     "order": "Order",
     "errorPlot": "Error plot",
+    "plotTolerance": "The dashed line marks the residual tolerance of {{value}}.",
     "derivativeMismatch": "Check f′(x): it does not match the slope of f(x).",
     "derivativeNumeric": "f′(x) is blank, so the slope of f(x) is computed numerically.",
     "derivativeBlank": "Leave f′(x) blank to differentiate f(x) numerically.",

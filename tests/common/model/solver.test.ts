@@ -148,6 +148,19 @@ describe("numerical methods", () => {
     expect("problem" in right && right.problem.derivativeMismatch).toBe(false);
   });
 
+  it("takes Newton steps with a blank derivative near a domain boundary", () => {
+    const solver = setup("newton", {
+      function: "sqrt(x) - 0.001",
+      auxiliary: "",
+      first: "0.0000005",
+      second: "",
+    });
+    const rows = run(solver);
+    expect(rows[0]?.estimate.x).toBeGreaterThan(0.0000005);
+    expect(Math.abs(rows.at(-1)?.estimate.y ?? Infinity)).toBeLessThanOrEqual(TOLERANCE);
+    expect(solver.status).toBe("converged");
+  });
+
   it("shows Newton overshooting and a diverging fixed-point map", () => {
     const overshoot = setup("newton", presetInputs("newton", "overshoot"));
     const xs = run(overshoot).map((row) => Math.abs(row.estimate.x));

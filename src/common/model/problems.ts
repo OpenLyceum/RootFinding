@@ -1,3 +1,4 @@
+import { DERIVATIVE_REFINEMENTS, DERIVATIVE_STEP } from "../../RootFindingConstants.js";
 import type { Expression } from "./expressions.js";
 import { compileExpression } from "./expressions.js";
 
@@ -31,8 +32,33 @@ export function usesAuxiliary(method: Method): boolean {
 /** Central-difference slope of f, with a step scaled to x. */
 export function numericalDerivative(f: Expression): Expression {
   return (x) => {
-    const h = 1e-6 * Math.max(1, Math.abs(x));
-    return (f(x + h) - f(x - h)) / (2 * h);
+    if (!Number.isFinite(f(x))) {
+      return NaN;
+    }
+    let h = DERIVATIVE_STEP * Math.max(1, Math.abs(x));
+    for (let attempt = 0; attempt < DERIVATIVE_REFINEMENTS; attempt++, h /= 2) {
+      const left = x - h;
+      const right = x + h;
+      if (left === x || right === x) {
+        break;
+      }
+      const lower = f(left);
+      const upper = f(right);
+      if (Number.isFinite(lower) && Number.isFinite(upper)) {
+        if (attempt > 0) {
+          // The first usable stencil can still touch the boundary of the domain.
+          const fineLeft = x - h / 8;
+          const fineRight = x + h / 8;
+          const fineLower = f(fineLeft);
+          const fineUpper = f(fineRight);
+          if (fineLeft < x && x < fineRight && Number.isFinite(fineLower) && Number.isFinite(fineUpper)) {
+            return (fineUpper - fineLower) / (fineRight - fineLeft);
+          }
+        }
+        return (upper - lower) / (right - left);
+      }
+    }
+    return NaN;
   };
 }
 

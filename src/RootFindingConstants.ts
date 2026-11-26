@@ -52,6 +52,12 @@ export const TOLERANCE = 1e-6;
 /** Maximum automatic iterations before the solver reports a limit. */
 export const ITERATION_LIMIT = 100;
 
+/** Relative spacing for the first finite-difference stencil. */
+export const DERIVATIVE_STEP = 1e-6;
+
+/** Limit stencil refinement near a domain boundary. */
+export const DERIVATIVE_REFINEMENTS = 24;
+
 /** Autoplay delay between solver steps (s). */
 export const SECONDS_PER_STEP = 0.9;
 

@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+test("Error plot describes the tolerance and points from every history page", async ({ page }) => {
+  await page.goto("/?ea&screens=1");
+  const article = page.getByRole("article");
+  const step = article.getByRole("button", { name: "Step", exact: true });
+  for (let i = 0; i < 7; i++) {
+    await step.press("Enter");
+  }
+  await article.getByRole("checkbox", { name: "Error plot" }).press("Space");
+  const plotDescription = article.getByText(/dashed line marks the residual tolerance/);
+  await expect(plotDescription).toContainText(/Step 1, Residual .*Step 7, Residual/);
+  await expect(plotDescription).not.toContainText("Step 0");
+});
+
 test("keyboard edits apply without losing invalid-input context or screen state", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));

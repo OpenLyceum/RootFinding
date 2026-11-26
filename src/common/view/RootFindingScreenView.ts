@@ -356,7 +356,7 @@ function errorPlot(model: RootFindingModel, width: number, height: number): Node
     const finite = logs.filter((value) => Number.isFinite(value));
     const low = Math.floor(Math.min(tolerance - 1, ...finite));
     const high = Math.ceil(Math.max(tolerance + 1, ...finite));
-    const steps = Math.max(5, history.length - 1);
+    const steps = Math.max(5, history.length);
     const px = (k: number) => inset.left + ((width - inset.left - inset.right) * k) / steps;
     const py = (value: number) =>
       inset.top + ((height - inset.top - inset.bottom) * (high - value)) / Math.max(1, high - low);
@@ -377,22 +377,36 @@ function errorPlot(model: RootFindingModel, width: number, height: number): Node
     stepLabel.right = width - inset.right;
     stepLabel.bottom = height - 2;
     layer.addChild(stepLabel);
+    for (const k of [0, Math.floor(steps / 2), steps]) {
+      const tick = label(String(k), 11, 30);
+      tick.centerX = px(k);
+      tick.top = height - inset.bottom;
+      layer.addChild(tick);
+    }
+    stepLabel.right = px(steps) - stepLabel.height;
     if (logs.length > 0) {
       const shape = new Shape();
-      for (const [k, value] of logs.entries()) {
-        if (k === 0) {
+      for (const [i, value] of logs.entries()) {
+        const k = stepNumber(history[i], i);
+        if (i === 0) {
           shape.moveTo(px(k), py(value));
         } else {
           shape.lineTo(px(k), py(value));
         }
       }
       layer.addChild(new Path(shape, { stroke: Colors.actionColorProperty, lineWidth: 2 }));
-      for (const [k, value] of logs.entries()) {
-        layer.addChild(new Circle(3, { x: px(k), y: py(value), fill: Colors.actionColorProperty }));
+      for (const [i, value] of logs.entries()) {
+        layer.addChild(
+          new Circle(3, { x: px(stepNumber(history[i], i)), y: py(value), fill: Colors.actionColorProperty }),
+        );
       }
     }
   });
   return node;
+}
+
+function stepNumber(record: Iteration | undefined, index: number): number {
+  return record?.kind === "initial" ? 0 : index + 1;
 }
 
 /** The table cells for one history row. */
@@ -400,7 +414,7 @@ function rowValues(record: Iteration, index: number, sizes: ReadonlyArray<number
   const s = strings();
   const order = orderAt(sizes, index);
   return [
-    String(record.kind === "initial" ? 0 : index + 1),
+    String(stepNumber(record, index)),
     formatNumber(record.estimate.x),
     formatNumber(Math.abs(record.estimate.y)),
     record.size === null ? "—" : formatNumber(record.size),
@@ -486,7 +500,14 @@ function historyPanel(model: RootFindingModel): Node {
   });
   const kindKeys = ["initial", "midpoint", "tangent", "chord", "secant", "cobweb", "inverseQuadratic"] as const;
   Multilink.multilinkAny(
-    [model.runProperty, pageProperty, ...kindKeys.map((kind) => s[`${kind}StringProperty`]), ...headerLabels],
+    [
+      model.runProperty,
+      pageProperty,
+      showPlotProperty,
+      s.plotToleranceStringProperty,
+      ...kindKeys.map((kind) => s[`${kind}StringProperty`]),
+      ...headerLabels,
+    ],
     () => {
       const { history } = model.runProperty.value;
       const index = pageProperty.value;
@@ -510,7 +531,18 @@ function historyPanel(model: RootFindingModel): Node {
           text.top = i * 19;
         }
       }
-      resultText.innerContent = descriptions.join(". ") || s.emptyStringProperty.value;
+      if (showPlotProperty.value) {
+        const points = history.map(
+          (record, i) =>
+            `${s.iterationStringProperty.value} ${stepNumber(record, i)}, ${s.residualStringProperty.value} ${formatNumber(Math.abs(record.estimate.y))}`,
+        );
+        resultText.innerContent = [
+          interpolate(s.plotToleranceStringProperty.value, { value: formatNumber(TOLERANCE) }),
+          points.join(". ") || s.emptyStringProperty.value,
+        ].join(" ");
+      } else {
+        resultText.innerContent = descriptions.join(". ") || s.emptyStringProperty.value;
+      }
     },
   );
   return panel;

@@ -130,6 +130,7 @@
     "cycle": "Las estimaciones se repiten en un ciclo.",
     "order": "Orden",
     "errorPlot": "Gráfica del error",
+    "plotTolerance": "La línea discontinua indica la tolerancia del residuo de {{value}}.",
     "derivativeMismatch": "Revisa f′(x): no coincide con la pendiente de f(x).",
     "derivativeNumeric": "f′(x) está vacía, así que la pendiente de f(x) se calcula numéricamente.",
     "derivativeBlank": "Deja f′(x) vacía para derivar f(x) numéricamente.",
