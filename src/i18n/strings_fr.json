@@ -85,9 +85,6 @@
     "brentDescription": "Essayez une interpolation et revenez à la bissection si elle garantit une meilleure progression.",
     "detail": "{{kind}}. x = {{x}}, résidu {{residual}}.",
     "bracketDetail": "Intervalle conservé [{{a}}, {{b}}].",
-    "formulaDetail": "Fonction actuelle {{formula}}.",
-    "a11yControls": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
-    "a11yHint": "Essayez plusieurs pas et lisez les estimations dans l’historique.",
     "autoZoom": "Zoom auto",
     "minX": "x minimum",
     "maxX": "x maximum",
@@ -139,5 +136,13 @@
     "overshoot": "Tangentes qui dépassent",
     "nearFlat": "Un départ presque plat",
     "fixedDiverge": "Une application qui repousse"
+  },
+  "a11y": {
+    "screenSummary": {
+      "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+      "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+      "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+    },
+    "currentDetails": "Fonction actuelle {{formula}}. {{status}}"
   }
 }

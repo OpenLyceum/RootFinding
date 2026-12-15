@@ -1,15 +1,16 @@
 import type { TReadOnlyProperty } from "scenerystack/axon";
+import { PatternStringProperty } from "scenerystack/axon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { StringManager } from "../../i18n/StringManager.js";
 
 export class RootFindingScreenSummaryContent extends ScreenSummaryContent {
   public constructor(method: TReadOnlyProperty<string>, details: TReadOnlyProperty<string>) {
-    const strings = StringManager.getInstance().getSolverStrings();
+    const strings = StringManager.getInstance().getA11yStrings().screenSummary;
     super({
-      playAreaContent: method,
-      controlAreaContent: strings.a11yControlsStringProperty,
+      playAreaContent: new PatternStringProperty(strings.playAreaStringProperty, { method }),
+      controlAreaContent: strings.controlAreaStringProperty,
       currentDetailsContent: details,
-      interactionHintContent: strings.a11yHintStringProperty,
+      interactionHintContent: strings.interactionHintStringProperty,
     });
   }
 }

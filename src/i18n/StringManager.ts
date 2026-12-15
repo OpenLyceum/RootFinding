@@ -94,6 +94,10 @@ export class StringManager {
     };
   }
 
+  public getA11yStrings() {
+    return stringProperties.a11y;
+  }
+
   public getSolverStrings() {
     return stringProperties.solver;
   }

@@ -635,13 +635,17 @@ export class RootFindingScreenView extends ScreenView {
     const s = strings();
     const method: Method = model.method;
     const description = s[`${method}DescriptionStringProperty`];
+    const { currentDetailsStringProperty } = StringManager.getInstance().getA11yStrings();
     const details = DerivedProperty.deriveAny(
-      [model.runProperty, model.appliedInputsProperty, ...Object.values(s)],
+      [model.runProperty, model.appliedInputsProperty, currentDetailsStringProperty, ...Object.values(s)],
       () => {
         const { history, status, bracket } = model.runProperty.value;
         const applied = model.appliedInputsProperty.value;
         const latest = history.at(-1);
-        const formula = interpolate(s.formulaDetailStringProperty.value, { formula: applied.function });
+        const current = interpolate(currentDetailsStringProperty.value, {
+          formula: applied.function,
+          status: s[`${status}StringProperty`].value,
+        });
         const construction = latest
           ? interpolate(s.detailStringProperty.value, {
               kind: s[`${latest.kind}StringProperty`].value,
@@ -655,7 +659,7 @@ export class RootFindingScreenView extends ScreenView {
               b: formatNumber(bracket[1].x),
             })
           : "";
-        return [formula, s[`${status}StringProperty`].value, construction, interval].filter(Boolean).join(" ");
+        return [current, construction, interval].filter(Boolean).join(" ");
       },
     );
     super({

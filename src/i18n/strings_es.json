@@ -85,9 +85,6 @@
     "brentDescription": "Pruebe la interpolación y vuelva a la bisección si ofrece un avance más fiable.",
     "detail": "{{kind}}. x = {{x}}, residuo {{residual}}.",
     "bracketDetail": "Intervalo conservado [{{a}}, {{b}}].",
-    "formulaDetail": "Función actual {{formula}}.",
-    "a11yControls": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
-    "a11yHint": "Pruebe varios pasos y lea las estimaciones en el historial.",
     "autoZoom": "Zoom auto",
     "minX": "x mínimo",
     "maxX": "x máximo",
@@ -139,5 +136,13 @@
     "overshoot": "Tangentes que se pasan",
     "nearFlat": "Un inicio casi plano",
     "fixedDiverge": "Una aplicación que aleja"
+  },
+  "a11y": {
+    "screenSummary": {
+      "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+      "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+      "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+    },
+    "currentDetails": "Función actual {{formula}}. {{status}}"
   }
 }
