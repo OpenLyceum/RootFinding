@@ -1,35 +1,86 @@
 # Model — Root Finding
 
-A root is an x-value for which f(x) = 0. Start on the common cubic across
-the six screens to compare constructions and the number of iterations.
+A root is an \(x\)-value for which \(f(x) = 0\). Start on the common cubic
+(\(x^3 - x - 2\)) across the six screens to compare constructions, convergence speed,
+and iteration counts.
 
 ## Bracketing methods
 
-- Bisection takes the midpoint and keeps the half with opposite endpoint signs.
-  For a continuous f, each step halves the width of an interval containing a root.
-- False Position takes the x-intercept of the endpoint chord and keeps a sign
-  change. One endpoint may change very slowly or stay fixed. Try the preset
-  x^10 − 1 over [0, 2].
-- Brent’s Method tries secant or inverse quadratic interpolation. It uses
-  bisection when the proposed interpolation fails its progress criteria.
+- **Bisection** takes the midpoint of \([a, b]\) and keeps the half whose endpoints have
+  opposite signs. For a continuous \(f\), each step halves the bracket width (linear
+  convergence, order \(p = 1\)).
+- **False Position** takes the \(x\)-intercept of the chord through \((a, f(a))\) and
+  \((b, f(b))\) and keeps a sign change. One endpoint may move very slowly or stay nearly
+  fixed (try the \(x^{10} - 1\) preset on \([0, 2]\)).
+- **Brent’s Method** combines inverse quadratic interpolation and secant steps with
+  bisection fallback whenever a proposed interpolation falls outside the accepted region,
+  fails to halve the previous step movement, falls below tolerance, or is non-finite.
   See [Brent’s original algorithm](https://maths-people.anu.edu.au/~brent/pub/pub005.html).
 
 ## Open methods
 
-- Newton iterates xₙ₊₁ = xₙ − f(xₙ)/f′(xₙ). Near a simple smooth root it can
-  converge quadratically. A flat tangent, repeated root, or poor guess can
-  produce a failure, slow convergence, or a cycle.
-- Secant estimates the slope from the last two function values. Under the
-  usual smoothness assumptions near a simple root, its order is about 1.618.
-- Fixed-Point Iteration uses xₙ₊₁ = g(xₙ). A fixed point must also solve the
-  supplied f(x) = 0. Nearby guesses tend to converge to an attracting fixed point
-  when the magnitude of g′ is less than one in its neighborhood.
+- **Newton’s Method** iterates \(x_{n+1} = x_n - f(x_n)/f'(x_n)\). Near a simple smooth
+  root it converges quadratically (\(p = 2\)). A flat tangent, repeated root, overshoot,
+  or poor initial guess can cause slow convergence, failure, or a 2-cycle. The student
+  may type \(f'(x)\) explicitly or leave the derivative field blank to use a central-difference
+  numerical derivative (refined automatically near domain boundaries). A typed \(f'\) that
+  disagrees with the numerical slope of \(f\) near \(x_0\) is flagged as a mismatch in the
+  setup note, while still being used so students can investigate incorrect derivatives.
+- **Secant Method** estimates the slope from the last two iterates \((x_{n-1}, f(x_{n-1}))\)
+  and \((x_n, f(x_n))\). Near a simple smooth root its order of convergence is the golden
+  ratio (\(\approx 1.618\)).
+- **Fixed-Point Iteration** iterates \(x_{n+1} = g(x_n)\) alongside a target \(f(x) = 0\).
+  A valid fixed point must satisfy both \(g(x) = x\) and \(f(x) = 0\). Nearby guesses
+  converge to an attracting fixed point when \(|g'(x)| < 1\) in its neighborhood; the
+  status line reports the current \(|g'(x_n)|\).
 
-## Stopping
+## Presets
 
-A zero is accepted immediately, with Fixed-Point also requiring g(x) = x.
-Approximate convergence requires a residual at most 10⁻⁶ and a bracket width
-or change in x at most 10⁻⁶. Fixed-Point also checks its map at the estimate.
-Runs stop after 100 iterations or earlier if they encounter an unusable value
-or stop making progress. All calculations use floating-point arithmetic.
-A sign change alone gives a root guarantee only when f is continuous across it.
+Every screen opens on the same cubic root problem and includes cosine plus method-specific
+stress cases:
+
+| Preset | \(f(x)\) | Auxiliary (\(f'\) or \(g\)) | Starting values | Screens |
+|---|---|---|---|---|
+| Cubic | \(x^3 - x - 2\) | \(3x^2 - 1\) (Newton), \(\sqrt[3]{x + 2}\) (Fixed-Point) | \([1, 2]\) or \(x_0 = 1.5\) | All six |
+| Cosine | \(\cos(x) - x\) | \(-\sin(x) - 1\) (Newton), \(\cos(x)\) (Fixed-Point) | \([0, 1]\) or \(x_0 = 0.5\) | All six |
+| Exponential | \(e^x - 10\) | — | \([0, 4]\) | Bisection, False Position, Secant, Brent |
+| Nearly fixed endpoint (`stall`) | \(x^{10} - 1\) | — | \([0, 2]\) | False Position |
+| Repeated root | \((x - 1)^2\) | \(2(x - 1)\) | \(x_0 = 2\) | Newton |
+| 2-cycle (`newtonCycle`) | \(x^3 - 2x + 2\) | \(3x^2 - 2\) | \(x_0 = 0\) | Newton |
+| Overshoot | \(\operatorname{atan}(x)\) | \(1/(1 + x^2)\) | \(x_0 = 1.5\) | Newton |
+| Near-flat tangent (`nearFlat`) | \(x^3 - x - 2\) | \(3x^2 - 1\) | \(x_0 = 0.6\) | Newton |
+| Neutral 2-cycle (`fixedCycle`) | \(2x - 2\) | \(2 - x\) (\(|g'| = 1\)) | \(x_0 = 0\) | Fixed-Point |
+| Repelling map (`fixedDiverge`) | \(x^3 - x - 2\) | \(x^3 - 2\) (\(|g'| > 1\)) | \(x_0 = 1.55\) | Fixed-Point |
+
+## Stopping, tolerance, and diagnostics
+
+- **Tolerance:** Students choose \(\varepsilon \in \{10^{-3}, 10^{-6}, 10^{-10}\}\)
+  (default \(10^{-6}\)). Changing tolerance immediately replays the current run to the
+  same iteration count under the new threshold so a converged run can continue to a
+  tighter tolerance.
+- **Convergence:** An exact zero (\(f(x) = 0\), and \(g(x) = x\) for Fixed-Point) stops
+  immediately with status `exact`. Approximate convergence (`converged`) requires
+  \(|f(x)| \le \varepsilon\) and a bracket width or step change \(|x_n - x_{n-1}| \le \varepsilon\)
+  (with Fixed-Point also requiring \(|g(x) - x| \le \varepsilon\)).
+- **Other stop conditions:** Runs stop after 100 iterations (`limit`), or earlier on an
+  invalid starting bracket (`invalidBracket`), non-finite evaluation (`undefined`),
+  zero tangent/secant slope (`zeroSlope`), repeated estimate (`stagnation`), detected
+  2-cycle (`cycle`), or a fixed point with \(g(x) = x\) that does not solve \(f(x) = 0\)
+  (`inconsistent`).
+- **Convergence order and error plot:** The history table estimates the empirical order of
+  convergence from three successive step or bracket sizes,
+  \(p \approx \frac{\log(s_j / s_{j-1})}{\log(s_{j-1} / s_{j-2})}\).
+  Toggling **Error plot** replaces the table with \(\log_{10}|f(x_k)|\) versus iteration
+  \(k\) alongside a dashed horizontal line at the selected tolerance.
+- **Interactive exploration:** Starting values can be dragged directly along the graph's
+  \(x\)-axis, replaying the current number of iterations live. **Trail** (enabled by
+  default) marks and numbers earlier estimates along the \(x\)-axis. Autoplay offers
+  Slow (\(\tfrac{1}{3}\times\)), Normal (\(1\times\), 0.9 s per step), and Fast (\(3\times\))
+  speeds.
+
+## Simplifications
+
+- All calculations use IEEE 754 double-precision floating-point arithmetic.
+- A sign change across \([a, b]\) guarantees a root only when \(f\) is continuous on the
+  interval; discontinuities can still satisfy the endpoint sign test.
+- Expressions are bounded to 160 characters and starting values to \(|x| \le 10^6\).
