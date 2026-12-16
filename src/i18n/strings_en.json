@@ -135,7 +135,14 @@
     "exponential": "An exponential",
     "overshoot": "Overshooting tangents",
     "nearFlat": "A nearly flat start",
-    "fixedDiverge": "A map that pushes away"
+    "fixedDiverge": "A map that pushes away",
+    "tolerance": "Tolerance",
+    "speed": "Speed",
+    "slow": "Slow",
+    "normal": "Normal",
+    "fast": "Fast",
+    "trail": "Trail",
+    "trailHelp": "Keep earlier estimates marked on the x-axis."
   },
   "a11y": {
     "screenSummary": {

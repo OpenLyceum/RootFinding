@@ -49,6 +49,9 @@ export const AXIS_FIELD_HEIGHT = 28;
 /** Convergence tolerance on estimate residual and bracket size. */
 export const TOLERANCE = 1e-6;
 
+/** Tolerances the student can choose, loosest first. */
+export const TOLERANCES: readonly number[] = [1e-3, 1e-6, 1e-10];
+
 /** Maximum automatic iterations before the solver reports a limit. */
 export const ITERATION_LIMIT = 100;
 
@@ -79,6 +82,7 @@ RootFindingNamespace.register("RootFindingConstants", {
   AXIS_FIELD_WIDTH,
   AXIS_FIELD_HEIGHT,
   TOLERANCE,
+  TOLERANCES,
   ITERATION_LIMIT,
   SECONDS_PER_STEP,
 });

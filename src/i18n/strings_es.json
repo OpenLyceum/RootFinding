@@ -135,7 +135,14 @@
     "exponential": "Una exponencial",
     "overshoot": "Tangentes que se pasan",
     "nearFlat": "Un inicio casi plano",
-    "fixedDiverge": "Una aplicación que aleja"
+    "fixedDiverge": "Una aplicación que aleja",
+    "tolerance": "Tolerancia",
+    "speed": "Velocidad",
+    "slow": "Lenta",
+    "normal": "Normal",
+    "fast": "Rápida",
+    "trail": "Rastro",
+    "trailHelp": "Mantener marcadas en el eje x las estimaciones anteriores."
   },
   "a11y": {
     "screenSummary": {

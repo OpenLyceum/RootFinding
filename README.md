@@ -11,7 +11,8 @@ Explore how six numerical methods approximate the zeros of a function.
 - Step explanations substitute the current values into the method and explain the next estimate or retained bracket.
 - Examples of fast convergence, repeated roots, stalling, and oscillation.
 - Custom functions, derivatives, iteration maps, and starting values.
-- Step, run, and inspect a paged history of estimates, residuals, and step sizes.
+- Step, or run at three speeds, and inspect a paged history of estimates, residuals, and step sizes.
+- Choose the convergence tolerance, and keep a numbered trail of earlier estimates on the x-axis.
 - Auto zoom follows the iteration. Enter x- and y-axis bounds for a fixed view.
 - Keyboard controls, English, French and Spanish, projector mode, and an offline-capable PWA.
 

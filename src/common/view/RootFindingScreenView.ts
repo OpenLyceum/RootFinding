@@ -2,9 +2,9 @@ import { BooleanProperty, DerivedProperty, Multilink, NumberProperty, type TRead
 import { Bounds2, roundSymmetric } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Circle, HBox, Line, Node, Path, Rectangle, RichText, Text, VBox } from "scenerystack/scenery";
-import { PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
+import { PhetFont, ResetAllButton, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView } from "scenerystack/sim";
-import { Checkbox, ComboBox, RectangularPushButton } from "scenerystack/sun";
+import { Checkbox, ComboBox, HorizontalAquaRadioButtonGroup, RectangularPushButton } from "scenerystack/sun";
 import { StringManager } from "../../i18n/StringManager.js";
 import Colors from "../../RootFindingColors.js";
 import {
@@ -15,6 +15,7 @@ import {
   HISTORY_ROWS,
   SCREEN_VIEW_MARGIN,
   SETUP_WIDTH,
+  TOLERANCES,
 } from "../../RootFindingConstants.js";
 import {
   type Field,
@@ -23,7 +24,6 @@ import {
   numericalDerivative,
   type Preset,
   presetsFor,
-  TOLERANCE,
   usesAuxiliary,
 } from "../model/problems.js";
 import type { RootFindingModel } from "../model/RootFindingModel.js";
@@ -66,6 +66,37 @@ function button(name: Label, listener: () => void, width: number, primary = fals
     }),
     listener,
   });
+}
+
+function checkbox(property: BooleanProperty, name: Label, help: Label): Checkbox {
+  return new Checkbox(property, label(name, 13, 82), {
+    accessibleName: name,
+    accessibleHelpText: help,
+    boxWidth: 18,
+    checkboxColor: Colors.controlSurfaceTextColorProperty,
+    checkboxColorBackground: Colors.controlSurfaceColorProperty,
+    touchAreaYDilation: 5,
+  });
+}
+
+const SUPERSCRIPTS: Record<string, string> = {
+  "-": "⁻",
+  "0": "⁰",
+  "1": "¹",
+  "2": "²",
+  "3": "³",
+  "4": "⁴",
+  "5": "⁵",
+  "6": "⁶",
+  "7": "⁷",
+  "8": "⁸",
+  "9": "⁹",
+};
+
+/** 1e-6 as "10⁻⁶". */
+function powerOfTen(value: number): string {
+  const exponent = String(roundSymmetric(Math.log10(value)));
+  return `10${[...exponent].map((character) => SUPERSCRIPTS[character] ?? character).join("")}`;
 }
 
 function textEntry(
@@ -157,7 +188,7 @@ function expressionField(model: RootFindingModel, field: Field, name: Label, wid
   );
 }
 
-function axisControls(viewport: GraphViewport): Node {
+function axisControls(model: RootFindingModel, viewport: GraphViewport): Node {
   const s = strings();
   const fields: readonly AxisField[] = ["minX", "maxX", "minY", "maxY"];
   const entries = fields.map((field) =>
@@ -178,14 +209,8 @@ function axisControls(viewport: GraphViewport): Node {
       },
     ),
   );
-  const auto = new Checkbox(viewport.autoProperty, label(s.autoZoomStringProperty, 13, 82), {
-    accessibleName: s.autoZoomStringProperty,
-    accessibleHelpText: s.autoAxesHintStringProperty,
-    boxWidth: 18,
-    checkboxColor: Colors.controlSurfaceTextColorProperty,
-    checkboxColorBackground: Colors.controlSurfaceColorProperty,
-    touchAreaYDilation: 5,
-  });
+  const auto = checkbox(viewport.autoProperty, s.autoZoomStringProperty, s.autoAxesHintStringProperty);
+  const trail = checkbox(model.showTrailProperty, s.trailStringProperty, s.trailHelpStringProperty);
   const apply = button(s.applyAxesStringProperty, () => viewport.apply(), 97);
   const messageProperty = new DerivedProperty(
     [
@@ -203,13 +228,14 @@ function axisControls(viewport: GraphViewport): Node {
     note.fill = invalid ? Colors.errorColorProperty : Colors.mutedColorProperty;
   });
   const announcement = new Node({ tagName: "p", innerContent: messageProperty });
-  const row = new HBox({ align: "bottom", spacing: 8, children: [auto, ...entries, apply] });
+  const toggles = new VBox({ align: "left", spacing: 6, children: [trail, auto] });
+  const row = new HBox({ align: "bottom", spacing: 8, children: [toggles, ...entries, apply] });
   return new RootFindingPanel(
     new VBox({
       align: "left",
       spacing: 5,
       children: [row, note, announcement],
-      pdomOrder: [auto, ...entries, apply, announcement],
+      pdomOrder: [trail, auto, ...entries, apply, announcement],
     }),
     { minWidth: GRAPH_WIDTH, xMargin: 9, yMargin: 6 },
   );
@@ -315,12 +341,28 @@ function setupPanel(model: RootFindingModel, menuLayer: Node): Node {
     note.fill = field || derivative === "mismatch" ? Colors.errorColorProperty : Colors.mutedColorProperty;
   });
   const apply = button(s.applyStringProperty, () => model.apply(), 100, true);
+  // Takes effect at once: the run is replayed to the same step under the new tolerance.
+  const tolerance = new ComboBox(
+    model.toleranceProperty,
+    TOLERANCES.map((value) => ({
+      value,
+      accessibleName: powerOfTen(value),
+      createNode: () =>
+        new Text(powerOfTen(value), { font: new PhetFont(15), fill: Colors.controlSurfaceTextColorProperty }),
+    })),
+    menuLayer,
+    { ...ROOT_FINDING_COMBO_BOX_OPTIONS, accessibleName: s.toleranceStringProperty, xMargin: 8, yMargin: 5 },
+  );
+  const applyRow = new HBox({
+    spacing: 10,
+    children: [apply, label(s.toleranceStringProperty, 15, 100), tolerance],
+  });
   return new RootFindingPanel(
     new VBox({
       align: "left",
       spacing: 9,
-      children: [label(s.headingStringProperty, 21, SETUP_WIDTH, true), choose, ...fields, apply, note, liveMessage],
-      pdomOrder: [choose, ...fields, apply, liveMessage],
+      children: [label(s.headingStringProperty, 21, SETUP_WIDTH, true), choose, ...fields, applyRow, note, liveMessage],
+      pdomOrder: [choose, ...fields, apply, tolerance, liveMessage],
     }),
   );
 }
@@ -352,7 +394,7 @@ function errorPlot(model: RootFindingModel, width: number, height: number): Node
       child.dispose();
     }
     const logs = history.map((row) => Math.log10(Math.max(1e-16, Math.abs(row.estimate.y))));
-    const tolerance = Math.log10(TOLERANCE);
+    const tolerance = Math.log10(model.toleranceProperty.value);
     const finite = logs.filter((value) => Number.isFinite(value));
     const low = Math.floor(Math.min(tolerance - 1, ...finite));
     const high = Math.ceil(Math.max(tolerance + 1, ...finite));
@@ -537,7 +579,7 @@ function historyPanel(model: RootFindingModel): Node {
             `${s.iterationStringProperty.value} ${stepNumber(record, i)}, ${s.residualStringProperty.value} ${formatNumber(Math.abs(record.estimate.y))}`,
         );
         resultText.innerContent = [
-          interpolate(s.plotToleranceStringProperty.value, { value: formatNumber(TOLERANCE) }),
+          interpolate(s.plotToleranceStringProperty.value, { value: formatNumber(model.toleranceProperty.value) }),
           points.join(". ") || s.emptyStringProperty.value,
         ].join(" ");
       } else {
@@ -564,6 +606,21 @@ function playPanel(model: RootFindingModel): Node {
   );
   const step = button(s.stepStringProperty, () => model.stepOnce(), 92);
   const restart = button(s.restartStringProperty, () => model.restart(), 102);
+  const speed = new HorizontalAquaRadioButtonGroup(
+    model.timer.timeSpeedProperty,
+    ([TimeSpeed.SLOW, TimeSpeed.NORMAL, TimeSpeed.FAST] as const).map((value) => {
+      const name = s[`${value.name.toLowerCase() as "slow" | "normal" | "fast"}StringProperty`];
+      return { value, accessibleName: name, createNode: () => label(name, 14, 70) };
+    }),
+    {
+      spacing: 14,
+      radioButtonOptions: { radius: 8 },
+      accessibleName: s.speedStringProperty,
+    },
+  );
+  // A label on the radiogroup, not the group's default heading, which would land at h1 inside the panel.
+  speed.accessibleNameBehavior = (_node, options, name) => ({ ...options, ariaLabel: name });
+  const speedRow = new HBox({ spacing: 12, children: [label(s.speedStringProperty, 14, 70, true), speed] });
   const state = label("", 15, SETUP_WIDTH, true);
   const explanation = createStepExplanation(model);
   const statusKeys = [
@@ -618,8 +675,8 @@ function playPanel(model: RootFindingModel): Node {
     new VBox({
       align: "left",
       spacing: 8,
-      children: [new HBox({ spacing: 8, children: [step, play, restart] }), state, explanation],
-      pdomOrder: [step, play, restart, explanation],
+      children: [new HBox({ spacing: 8, children: [step, play, restart] }), speedRow, state, explanation],
+      pdomOrder: [step, play, restart, speed, explanation],
     }),
   );
 }
@@ -681,7 +738,7 @@ export class RootFindingScreenView extends ScreenView {
       children: [label(title, 29, GRAPH_WIDTH, true), label(description, 16, GRAPH_WIDTH), hint],
     });
     const viewport = new GraphViewport(model);
-    const boundsControls = axisControls(viewport);
+    const boundsControls = axisControls(model, viewport);
     this.graph = new VBox({
       align: "left",
       spacing: 6,
@@ -723,7 +780,8 @@ export class RootFindingScreenView extends ScreenView {
     this.history.top = portrait ? this.controls.bottom + 14 : this.graph.bottom + 10;
     const bottom = portrait ? this.history.bottom + this.resetAll.height + 24 : this.layoutBounds.bottom;
     const bounds = portrait ? new Bounds2(0, 0, GRAPH_WIDTH + 2 * margin, bottom) : this.layoutBounds;
-    this.resetAll.right = bounds.right - margin;
+    // In landscape the right column runs to the bottom, so Reset All sits under the history panel.
+    this.resetAll.right = portrait ? bounds.right - margin : this.history.right;
     this.resetAll.bottom = bounds.bottom - 12;
     this.matrix = ScreenView.getLayoutMatrix(bounds, viewBounds);
   }

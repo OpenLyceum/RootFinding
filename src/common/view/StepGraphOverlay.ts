@@ -12,6 +12,11 @@ const LABEL_COUNT = 9;
 const POINT_RADIUS = 4.5;
 const LABEL_WIDTH = 112;
 const GUIDE_DASH = [4, 4];
+// Half-height of the trail's tick at each earlier estimate.
+const TRAIL_TICK = 6;
+// At most this many step numbers, at least this many pixels apart.
+const TRAIL_LABELS = 12;
+const TRAIL_LABEL_GAP = 14;
 type Line = (ax: number, ay: number, bx: number, by: number) => void;
 type Mark = (x: number, y: number, label: string, role?: "source" | "next" | "rejected") => void;
 type PlotStep = { trace: Line; arrow: Line; guide: Line; mark: Mark };
@@ -161,6 +166,13 @@ export class StepGraphOverlay {
     lineWidth: 1,
   });
   private readonly rejected = new Path(null, { stroke: Colors.errorColorProperty, lineWidth: 1.8 });
+  // Earlier estimates, ticked on the x-axis and joined in order, so the path to the root stays visible.
+  private readonly trailTicks = new Path(null, { stroke: Colors.accentColorProperty, lineWidth: 2 });
+  private readonly trailLabels = Array.from(
+    { length: TRAIL_LABELS },
+    () => new Text("", { font: new PhetFont(11), fill: Colors.accentColorProperty, visible: false }),
+  );
+  private readonly trail = new Node({ opacity: 0.7, children: [this.trailTicks, ...this.trailLabels] });
   private readonly badges = Array.from({ length: LABEL_COUNT }, createBadge);
   private readonly plot: Bounds2;
 
@@ -169,6 +181,7 @@ export class StepGraphOverlay {
     this.regionLayer = new Node({ children: [this.discarded, this.kept] });
     this.constructionLayer = new Node({
       children: [
+        this.trail,
         this.guides,
         this.construction,
         this.sources,
@@ -184,6 +197,10 @@ export class StepGraphOverlay {
       badge.node.visible = false;
     }
     this.drawRegions(run, xView);
+    this.trail.visible = model.showTrailProperty.value;
+    if (model.showTrailProperty.value) {
+      this.drawTrail(run, xView, yView);
+    }
     const construction = new Shape();
     const guides = new Shape();
     const sources = new Shape();
@@ -245,6 +262,42 @@ export class StepGraphOverlay {
     this.sources.shape = sources;
     this.candidates.shape = candidates;
     this.rejected.shape = rejected;
+  }
+
+  /**
+   * A tick on the x-axis at each earlier estimate, numbered by step, so the path to the root stays
+   * visible. The latest estimate is left to the step construction; crowded numbers are skipped.
+   */
+  private drawTrail(run: Run, xView: (x: number) => number, yView: (y: number) => number): void {
+    const shape = new Shape();
+    const axis = Math.min(this.plot.bottom, Math.max(this.plot.top, yView(0)));
+    const placed: number[] = [];
+    let used = 0;
+    // Newest first, so the most recent steps keep their numbers when labels collide.
+    const earlier = run.history
+      .slice(0, -1)
+      .map((row, index) => ({ row, index }))
+      .reverse();
+    for (const { row, index } of earlier) {
+      const px = xView(row.estimate.x);
+      if (!(Number.isFinite(px) && px >= this.plot.left && px <= this.plot.right)) {
+        continue;
+      }
+      shape.moveTo(px, axis - TRAIL_TICK).lineTo(px, axis + TRAIL_TICK);
+      const tag = this.trailLabels[used];
+      if (tag && placed.every((x) => Math.abs(x - px) > TRAIL_LABEL_GAP)) {
+        tag.string = String(row.kind === "initial" ? 0 : index + 1);
+        tag.centerX = px;
+        tag.top = axis + TRAIL_TICK + 2;
+        tag.visible = true;
+        placed.push(px);
+        used++;
+      }
+    }
+    for (const tag of this.trailLabels.slice(used)) {
+      tag.visible = false;
+    }
+    this.trailTicks.shape = shape;
   }
 
   private drawRegions(run: Run, xView: (value: number) => number): void {

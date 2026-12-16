@@ -1,6 +1,7 @@
-import { Property } from "scenerystack/axon";
+import { BooleanProperty, Property } from "scenerystack/axon";
 import type { TModel } from "scenerystack/joist";
-import { SECONDS_PER_STEP } from "../../RootFindingConstants.js";
+import { TimeSpeed } from "scenerystack/scenery-phet";
+import { SECONDS_PER_STEP, TOLERANCE, TOLERANCES } from "../../RootFindingConstants.js";
 import { TimeModel } from "../TimeModel.js";
 import {
   type Field,
@@ -16,7 +17,17 @@ import { type Iteration, RootSolver, type Status } from "./solver.js";
 type Run = { problem: Problem; history: readonly Iteration[]; status: Status; bracket: RootSolver["bracket"] };
 
 export class RootFindingModel implements TModel {
-  public readonly timer = new TimeModel();
+  public readonly timer = new TimeModel({
+    timeSpeedMultipliers: new Map([
+      [TimeSpeed.FAST, 3],
+      [TimeSpeed.NORMAL, 1],
+      [TimeSpeed.SLOW, 1 / 3],
+    ]),
+  });
+  /** Convergence tolerance; changing it replays the run to the same step. */
+  public readonly toleranceProperty = new Property<number>(TOLERANCE, { validValues: TOLERANCES });
+  /** Whether earlier estimates stay marked on the x-axis. */
+  public readonly showTrailProperty = new BooleanProperty(true);
   public readonly inputsProperty: Property<Inputs>;
   public readonly appliedInputsProperty: Property<Inputs>;
   public readonly runProperty: Property<Run>;
@@ -36,12 +47,15 @@ export class RootFindingModel implements TModel {
     }
     this.inputsProperty = new Property(inputs);
     this.appliedInputsProperty = new Property(inputs);
-    this.solver = new RootSolver(method, result.problem);
+    this.solver = new RootSolver(method, result.problem, this.toleranceProperty.value);
     this.runProperty = new Property(this.snapshot(result.problem));
     this.presetProperty.lazyLink((preset) => {
       if (preset !== "custom") {
         this.loadPreset(preset);
       }
+    });
+    this.toleranceProperty.lazyLink(() => {
+      this.replay(this.runProperty.value.problem, this.stepsTaken());
     });
   }
 
@@ -79,9 +93,8 @@ export class RootFindingModel implements TModel {
   }
 
   private start(problem: Problem): void {
-    this.timer.reset();
-    this.nextStepTime = SECONDS_PER_STEP;
-    this.solver = new RootSolver(this.method, problem);
+    this.stopClock();
+    this.solver = new RootSolver(this.method, problem, this.toleranceProperty.value);
     this.runProperty.value = this.snapshot(problem);
   }
 
@@ -97,14 +110,22 @@ export class RootFindingModel implements TModel {
     if (!("problem" in result)) {
       return;
     }
-    const steps = this.runProperty.value.history.filter((row) => row.kind !== "initial").length;
+    const steps = this.stepsTaken();
     this.presetProperty.value = "custom";
     this.inputsProperty.value = { ...this.inputsProperty.value, [field]: text };
     this.appliedInputsProperty.value = applied;
     this.invalidFieldProperty.value = null;
-    this.timer.reset();
-    this.nextStepTime = SECONDS_PER_STEP;
-    this.solver = new RootSolver(this.method, result.problem);
+    this.replay(result.problem, steps);
+  }
+
+  private stepsTaken(): number {
+    return this.runProperty.value.history.filter((row) => row.kind !== "initial").length;
+  }
+
+  /** Starts the problem over and advances it up to `steps` times (fewer if it stops). */
+  private replay(problem: Problem, steps: number): void {
+    this.stopClock();
+    this.solver = new RootSolver(this.method, problem, this.toleranceProperty.value);
     const history = this.solver.initial ? [this.solver.initial] : [];
     for (let i = 0; i < steps; i++) {
       const iteration = this.solver.advance();
@@ -113,7 +134,14 @@ export class RootFindingModel implements TModel {
       }
       history.push(iteration);
     }
-    this.runProperty.value = this.snapshot(result.problem, history);
+    this.runProperty.value = this.snapshot(problem, history);
+  }
+
+  /** Pauses and rewinds the clock but keeps the chosen speed. */
+  private stopClock(): void {
+    this.timer.isPlayingProperty.value = false;
+    this.timer.timeProperty.reset();
+    this.nextStepTime = SECONDS_PER_STEP;
   }
 
   public restart(): void {
@@ -145,6 +173,10 @@ export class RootFindingModel implements TModel {
   }
 
   public reset(): void {
+    this.timer.reset();
+    this.showTrailProperty.reset();
+    // Back to the default tolerance before the preset reloads, so the run is replayed only once.
+    this.toleranceProperty.reset();
     if (this.presetProperty.value === "cubic") {
       this.loadPreset("cubic");
     } else {
@@ -153,6 +185,8 @@ export class RootFindingModel implements TModel {
   }
 
   public dispose(): void {
+    this.showTrailProperty.dispose();
+    this.toleranceProperty.dispose();
     this.invalidFieldProperty.dispose();
     this.presetProperty.dispose();
     this.runProperty.dispose();

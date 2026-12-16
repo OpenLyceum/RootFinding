@@ -13,6 +13,9 @@ Root Finding (`root-finding`) has one screen per method: Bisection, Newton, Fals
   - for Fixed-Point: a neutral map with |g′| = 1, and a repelling one with |g′| > 1
 - **Newton's f′:** the student may type f′ or leave it blank for a numerical derivative. A typed f′ that disagrees with f's slope near x₀ is flagged in the setup note but still used, so a wrong derivative can be studied.
 - **Status:** a 2-cycle reports `cycle`. A repeated estimate reports `stagnation`. Fixed-Point shows |g′(xₙ)| in the status line.
+- **Playback:** Step, Run and Restart, plus a Slow/Normal/Fast speed row (⅓×, 1×, 3× the Run pace). Restart and Apply keep the chosen speed; Reset All restores it.
+- **Tolerance:** 10⁻³, 10⁻⁶ (default) or 10⁻¹⁰, chosen beside Apply. Changing it replays the run to the same step under the new tolerance, so a converged run can continue to a tighter one. The error plot's dashed line follows it. `RootSolver` takes it as a constructor argument (default `TOLERANCE`).
+- **Trail:** with the Trail checkbox (on by default), earlier estimates are ticked and numbered on the x-axis (newest numbers win when crowded).
 - **History:** the table's Order column estimates p from three successive step sizes. "Error plot" swaps the table for log₁₀|f(xₖ)| against k, with the tolerance drawn as a dashed line.
 
 ## Key files

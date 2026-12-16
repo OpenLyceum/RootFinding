@@ -78,10 +78,13 @@ export class RootSolver {
 
   private readonly method: Method;
   private readonly problem: Problem;
+  /** Convergence threshold on the residual and the step or bracket size. */
+  private readonly tolerance: number;
 
-  public constructor(method: Method, problem: Problem) {
+  public constructor(method: Method, problem: Problem, tolerance = TOLERANCE) {
     this.method = method;
     this.problem = problem;
+    this.tolerance = tolerance;
     this.a = this.evaluate(problem.first);
     this.b = this.evaluate(problem.second);
     this.c = this.a;
@@ -142,7 +145,7 @@ export class RootSolver {
     const previousMovement = this.bisected ? Math.abs(b.x - c.x) : Math.abs(c.x - d.x);
     const inside = Math.min(bound, b.x) < interpolated && interpolated < Math.max(bound, b.x);
     const insufficientProgress = Math.abs(interpolated - b.x) >= previousMovement / 2;
-    this.bisected = !inside || insufficientProgress || previousMovement < TOLERANCE;
+    this.bisected = !inside || insufficientProgress || previousMovement < this.tolerance;
     this.d = c;
     this.c = b;
     if (this.bisected) {
@@ -211,10 +214,10 @@ export class RootSolver {
     if (residual === 0 && fixedResidual === 0) {
       return "exact";
     }
-    if (size <= TOLERANCE && residual <= TOLERANCE && Math.abs(fixedResidual) <= TOLERANCE) {
+    if (size <= this.tolerance && residual <= this.tolerance && Math.abs(fixedResidual) <= this.tolerance) {
       return "converged";
     }
-    if (this.method === "fixedPoint" && fixedResidual === 0 && residual > TOLERANCE) {
+    if (this.method === "fixedPoint" && fixedResidual === 0 && residual > this.tolerance) {
       return "inconsistent";
     }
     if (stationary) {

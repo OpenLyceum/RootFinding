@@ -189,6 +189,7 @@ export function createIterationGraph(model: RootFindingModel, viewport: GraphVie
     [
       model.runProperty,
       viewport.boundsProperty,
+      model.showTrailProperty,
       strings.keptRegionStringProperty,
       strings.discardedRegionStringProperty,
       strings.rejectedPointStringProperty,
