@@ -50,7 +50,6 @@
     "moveStartDescription": "Usa las flechas izquierda y derecha, o A y D, para mover el asa enfocada de la gráfica.",
     "moveStartFine": "Mover en pasos más pequeños",
     "moveStartFineDescription": "Mantén pulsada Mayús para mover el asa de la gráfica en pasos más pequeños.",
-    "keyText": "Edite las expresiones y los valores iniciales y pulse Intro. Tab mueve el foco.",
     "syntaxError": "Revise la expresión y use los símbolos admitidos.",
     "numberError": "Introduzca un número entre −1 000 000 y 1 000 000.",
     "pending": "Aplique los valores editados.",

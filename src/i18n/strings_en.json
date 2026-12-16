@@ -50,7 +50,6 @@
     "moveStartDescription": "Use the left and right arrow keys, or A and D, to move the focused graph handle.",
     "moveStartFine": "Move in smaller steps",
     "moveStartFineDescription": "Hold Shift while moving the graph handle to take smaller steps.",
-    "keyText": "Edit expressions and starting values, then press Enter to apply. Tab moves between controls.",
     "syntaxError": "Check the expression and use only the supported symbols.",
     "numberError": "Enter a number from −1,000,000 to 1,000,000.",
     "pending": "Apply to use the edited values.",
