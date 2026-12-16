@@ -1,5 +1,5 @@
 {
-  "title": "Root Finding",
+  "title": "Recherche de racines",
   "screens": {
     "bisection": "Bissection",
     "newton": "Méthode de Newton",
