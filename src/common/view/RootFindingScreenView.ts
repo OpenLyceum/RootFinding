@@ -5,6 +5,7 @@ import { Circle, HBox, Line, Node, Path, Rectangle, RichText, Text, VBox } from 
 import { PhetFont, ResetAllButton, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView } from "scenerystack/sim";
 import { Checkbox, ComboBox, HorizontalAquaRadioButtonGroup, RectangularPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../../i18n/StringManager.js";
 import Colors from "../../RootFindingColors.js";
 import {
@@ -50,11 +51,18 @@ function label(value: string | Label, size: number, width: number, bold = false)
   });
 }
 
-function button(name: Label, listener: () => void, width: number, primary = false): RectangularPushButton {
+function button(
+  name: Label,
+  listener: () => void,
+  width: number,
+  primary = false,
+  accessibleContextResponse?: Label,
+): RectangularPushButton {
   return new RectangularPushButton({
     ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
     baseColor: primary ? Colors.actionColorProperty : Colors.controlSurfaceColorProperty,
     accessibleName: name,
+    ...(accessibleContextResponse ? { accessibleContextResponse } : {}),
     minWidth: width,
     minHeight: 32,
     xMargin: 9,
@@ -68,10 +76,17 @@ function button(name: Label, listener: () => void, width: number, primary = fals
   });
 }
 
-function checkbox(property: BooleanProperty, name: Label, help: Label): Checkbox {
+function checkbox(
+  property: BooleanProperty,
+  name: Label,
+  help: Label,
+  responses?: { checked?: Label; unchecked?: Label },
+): Checkbox {
   return new Checkbox(property, label(name, 13, 82), {
     accessibleName: name,
     accessibleHelpText: help,
+    ...(responses?.checked ? { accessibleContextResponseChecked: responses.checked } : {}),
+    ...(responses?.unchecked ? { accessibleContextResponseUnchecked: responses.unchecked } : {}),
     boxWidth: 18,
     checkboxColor: Colors.controlSurfaceTextColorProperty,
     checkboxColorBackground: Colors.controlSurfaceColorProperty,
@@ -210,7 +225,11 @@ function axisControls(model: RootFindingModel, viewport: GraphViewport): Node {
     ),
   );
   const auto = checkbox(viewport.autoProperty, s.autoZoomStringProperty, s.autoAxesHintStringProperty);
-  const trail = checkbox(model.showTrailProperty, s.trailStringProperty, s.trailHelpStringProperty);
+  const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+  const trail = checkbox(model.showTrailProperty, s.trailStringProperty, s.trailHelpStringProperty, {
+    checked: a11yResponses.trailShownStringProperty,
+    unchecked: a11yResponses.trailHiddenStringProperty,
+  });
   const apply = button(s.applyAxesStringProperty, () => viewport.apply(), 97);
   const messageProperty = new DerivedProperty(
     [
@@ -486,12 +505,15 @@ function historyPanel(model: RootFindingModel): Node {
     78,
   );
   const pageLabel = label("", 13, 60);
+  const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
   const plotToggle = new Checkbox(showPlotProperty, label(s.errorPlotStringProperty, 13, 110), {
     boxWidth: 15,
     spacing: 6,
     checkboxColor: Colors.textColorProperty,
     checkboxColorBackground: Colors.panelBackgroundColorProperty,
     accessibleName: s.errorPlotStringProperty,
+    accessibleContextResponseChecked: a11yResponses.errorPlotShownStringProperty,
+    accessibleContextResponseUnchecked: a11yResponses.historyTableShownStringProperty,
   });
   const heading = new HBox({
     spacing: 10,
@@ -604,8 +626,36 @@ function playPanel(model: RootFindingModel): Node {
     92,
     true,
   );
-  const step = button(s.stepStringProperty, () => model.stepOnce(), 92);
-  const restart = button(s.restartStringProperty, () => model.restart(), 102);
+  const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+  const stepUtterance = new Utterance();
+  const step = button(
+    s.stepStringProperty,
+    () => {
+      model.stepOnce();
+      const { history, status } = model.runProperty.value;
+      const latest = history.at(-1);
+      if (latest) {
+        stepUtterance.alert = interpolate(a11yResponses.stepPatternStringProperty.value, {
+          number: String(stepNumber(latest, history.length - 1)),
+          kind: s[`${latest.kind}StringProperty`].value,
+          x: formatNumber(latest.estimate.x),
+          residual: formatNumber(Math.abs(latest.estimate.y)),
+        });
+        step.addAccessibleContextResponse(stepUtterance);
+      } else {
+        stepUtterance.alert = s[`${status}StringProperty`].value;
+        step.addAccessibleContextResponse(stepUtterance);
+      }
+    },
+    92,
+  );
+  const restart = button(
+    s.restartStringProperty,
+    () => model.restart(),
+    102,
+    false,
+    a11yResponses.restartedStringProperty,
+  );
   const speed = new HorizontalAquaRadioButtonGroup(
     model.timer.timeSpeedProperty,
     ([TimeSpeed.SLOW, TimeSpeed.NORMAL, TimeSpeed.FAST] as const).map((value) => {
@@ -764,6 +814,16 @@ export class RootFindingScreenView extends ScreenView {
         pdomOrder: [this.controls, this.graph, this.history, this.resetAll, menuLayer],
       }),
     );
+
+    const statusUtterance = new Utterance();
+    let previousStatus = model.runProperty.value.status;
+    model.runProperty.lazyLink(({ status }) => {
+      if (status !== previousStatus && status !== "ready" && status !== "working") {
+        statusUtterance.alert = s[`${status}StringProperty`];
+        this.addAccessibleContextResponse(statusUtterance);
+      }
+      previousStatus = status;
+    });
   }
 
   public override layout(viewBounds: Bounds2): void {

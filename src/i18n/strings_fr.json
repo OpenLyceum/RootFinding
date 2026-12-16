@@ -149,6 +149,14 @@
       "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
       "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
     },
-    "currentDetails": "Fonction actuelle {{formula}}. {{status}}"
+    "currentDetails": "Fonction actuelle {{formula}}. {{status}}",
+    "responses": {
+      "stepPattern": "Pas {{number}} : {{kind}}, x = {{x}}, résidu {{residual}}.",
+      "restarted": "Itération recommencée aux conditions initiales.",
+      "errorPlotShown": "Affichage du graphe de l’erreur en fonction du pas.",
+      "historyTableShown": "Affichage du tableau d’historique des itérations.",
+      "trailShown": "Estimations précédentes marquées sur l’axe des x.",
+      "trailHidden": "Trace des estimations précédentes masquée."
+    }
   }
 }

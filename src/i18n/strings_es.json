@@ -149,6 +149,14 @@
       "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
       "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
     },
-    "currentDetails": "Función actual {{formula}}. {{status}}"
+    "currentDetails": "Función actual {{formula}}. {{status}}",
+    "responses": {
+      "stepPattern": "Paso {{number}}: {{kind}}, x = {{x}}, residuo {{residual}}.",
+      "restarted": "Iteración reiniciada con las condiciones iniciales.",
+      "errorPlotShown": "Mostrando la gráfica del error en función del paso.",
+      "historyTableShown": "Mostrando la tabla del historial de iteraciones.",
+      "trailShown": "Estimaciones anteriores marcadas en el eje x.",
+      "trailHidden": "Rastro de estimaciones anteriores oculto."
+    }
   }
 }

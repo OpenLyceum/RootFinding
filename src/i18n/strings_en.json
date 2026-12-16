@@ -149,6 +149,14 @@
       "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
       "interactionHint": "Try several steps and read the estimates in the history."
     },
-    "currentDetails": "Current function {{formula}}. {{status}}"
+    "currentDetails": "Current function {{formula}}. {{status}}",
+    "responses": {
+      "stepPattern": "Step {{number}}: {{kind}}, x = {{x}}, residual {{residual}}.",
+      "restarted": "Iteration restarted at the initial conditions.",
+      "errorPlotShown": "Showing error plot of log residual against step.",
+      "historyTableShown": "Showing iteration history table.",
+      "trailShown": "Earlier estimates marked on the x-axis.",
+      "trailHidden": "Trail of earlier estimates hidden."
+    }
   }
 }
