@@ -30,7 +30,7 @@ Root Finding (`root-finding`) has one screen per method: Bisection, Newton, Fals
 
 ## Compliance carve-outs
 
-- `memory-leak:StartHandle` — plot start-point handle; list via carve-out (inventory gap under happy-dom).
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Testing
 
