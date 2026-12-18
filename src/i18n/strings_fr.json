@@ -141,7 +141,14 @@
     "normal": "Normale",
     "fast": "Rapide",
     "trail": "Trace",
-    "trailHelp": "Garder les estimations précédentes marquées sur l’axe des x."
+    "trailHelp": "Garder les estimations précédentes marquées sur l’axe des x.",
+    "predictOutcome": "Trouvera-t-elle la racine ?",
+    "finds": "La trouve",
+    "fails": "Échoue",
+    "predictRight": "Exact.",
+    "predictWrong": "Pas tout à fait.",
+    "findsAnswer": "Ce calcul converge vers une racine.",
+    "failsAnswer": "Ce calcul s’arrête sans converger vers une racine."
   },
   "a11y": {
     "screenSummary": {

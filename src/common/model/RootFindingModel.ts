@@ -3,6 +3,7 @@ import type { TModel } from "scenerystack/joist";
 import { TimeSpeed } from "scenerystack/scenery-phet";
 import { SECONDS_PER_STEP, TOLERANCE, TOLERANCES } from "../../RootFindingConstants.js";
 import { TimeModel } from "../TimeModel.js";
+import { Prediction } from "./Prediction.js";
 import {
   type Field,
   type Inputs,
@@ -13,6 +14,10 @@ import {
   validateInputs,
 } from "./problems.js";
 import { type Iteration, RootSolver, type Status } from "./solver.js";
+
+/** Whether a run from the current start ends on a root; the student predicts one before stepping. */
+export const outcomes = ["finds", "fails"] as const;
+export type Outcome = (typeof outcomes)[number];
 
 type Run = { problem: Problem; history: readonly Iteration[]; status: Status; bracket: RootSolver["bracket"] };
 
@@ -33,6 +38,11 @@ export class RootFindingModel implements TModel {
   public readonly runProperty: Property<Run>;
   public readonly presetProperty = new Property<Preset | "custom">("cubic");
   public readonly invalidFieldProperty = new Property<Field | null>(null);
+  /**
+   * Before the first step: will this method find the root from here? Step and Run open once the
+   * student commits. A new example, or the first edit that makes it custom, asks again.
+   */
+  public readonly prediction: Prediction<Outcome>;
   private solver: RootSolver;
   private nextStepTime = SECONDS_PER_STEP;
 
@@ -57,6 +67,16 @@ export class RootFindingModel implements TModel {
     this.toleranceProperty.lazyLink(() => {
       this.replay(this.runProperty.value.problem, this.stepsTaken());
     });
+    this.prediction = new Prediction(() => this.outcome, [this.presetProperty]);
+  }
+
+  /** Runs a fresh solver on the current problem to its end: does it converge on a root? */
+  public get outcome(): Outcome {
+    const solver = new RootSolver(this.method, this.runProperty.value.problem, this.toleranceProperty.value);
+    while (solver.advance()) {
+      // Each step changes the solver's status; ITERATION_LIMIT bounds the loop.
+    }
+    return solver.status === "converged" || solver.status === "exact" ? "finds" : "fails";
   }
 
   private snapshot(
@@ -173,6 +193,7 @@ export class RootFindingModel implements TModel {
   }
 
   public reset(): void {
+    this.prediction.reset();
     this.timer.reset();
     this.showTrailProperty.reset();
     // Back to the default tolerance before the preset reloads, so the run is replayed only once.
@@ -185,6 +206,7 @@ export class RootFindingModel implements TModel {
   }
 
   public dispose(): void {
+    this.prediction.dispose();
     this.showTrailProperty.dispose();
     this.toleranceProperty.dispose();
     this.invalidFieldProperty.dispose();

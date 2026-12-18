@@ -27,7 +27,7 @@ import {
   presetsFor,
   usesAuxiliary,
 } from "../model/problems.js";
-import type { RootFindingModel } from "../model/RootFindingModel.js";
+import { outcomes, type RootFindingModel } from "../model/RootFindingModel.js";
 import type { Iteration } from "../model/solver.js";
 import {
   FLAT_PANEL_PUSH_BUTTON_OPTIONS,
@@ -673,6 +673,45 @@ function playPanel(model: RootFindingModel): Node {
   const speedRow = new HBox({ spacing: 12, children: [label(s.speedStringProperty, 14, 70, true), speed] });
   const state = label("", 15, SETUP_WIDTH, true);
   const explanation = createStepExplanation(model);
+  // Predict, then reveal: Step and Run open once the student has said whether the run will find a root.
+  const { prediction } = model;
+  const outcomeButtons = outcomes.map((outcome) =>
+    button(s[`${outcome}StringProperty`], () => prediction.commit(outcome), 76),
+  );
+  const feedbackProperty = new DerivedProperty(
+    [
+      prediction.verdictProperty,
+      s.predictRightStringProperty,
+      s.predictWrongStringProperty,
+      s.findsAnswerStringProperty,
+      s.failsAnswerStringProperty,
+    ],
+    (verdict) => {
+      const answer = prediction.answeredAs;
+      if (verdict === null || answer === null) {
+        return "";
+      }
+      return `${verdict === "right" ? s.predictRightStringProperty.value : s.predictWrongStringProperty.value} ${s[`${answer}AnswerStringProperty`].value}`;
+    },
+  );
+  // The question takes the Step/Run/Restart row until it is answered, and the verdict then shows in
+  // the status line, so the panels below keep their place.
+  const question = new HBox({
+    spacing: 8,
+    children: [label(s.predictOutcomeStringProperty, 14, SETUP_WIDTH - 2 * 76 - 16, true), ...outcomeButtons],
+  });
+  const playRow = new HBox({ spacing: 8, children: [step, play, restart] });
+  prediction.revealedProperty.link((revealed) => {
+    question.visible = !revealed;
+    playRow.visible = revealed;
+  });
+  const verdictUtterance = new Utterance();
+  feedbackProperty.lazyLink((feedback) => {
+    if (feedback) {
+      verdictUtterance.alert = feedback;
+      question.addAccessibleContextResponse(verdictUtterance);
+    }
+  });
   const statusKeys = [
     "ready",
     "working",
@@ -690,24 +729,28 @@ function playPanel(model: RootFindingModel): Node {
   Multilink.multilinkAny(
     [
       model.runProperty,
+      prediction.revealedProperty,
       ...statusKeys.map((k) => s[`${k}StringProperty`]),
       ...kindKeys.map((k) => s[`${k}StringProperty`]),
+      feedbackProperty,
       s.stepHeaderStringProperty,
       s.mapSlopeStringProperty,
     ],
     () => {
       const { history, status } = model.runProperty.value;
       const active = status === "ready" || status === "working";
-      play.enabled = active;
-      step.enabled = active;
+      play.enabled = active && prediction.revealedProperty.value;
+      step.enabled = active && prediction.revealedProperty.value;
       const latest = history.at(-1);
       state.string =
-        status === "working" && latest
-          ? interpolate(s.stepHeaderStringProperty.value, {
-              number: String(history.length),
-              kind: s[`${latest.kind}StringProperty`].value,
-            })
-          : s[`${status}StringProperty`].value;
+        status === "ready" && feedbackProperty.value
+          ? feedbackProperty.value
+          : status === "working" && latest
+            ? interpolate(s.stepHeaderStringProperty.value, {
+                number: String(history.length),
+                kind: s[`${latest.kind}StringProperty`].value,
+              })
+            : s[`${status}StringProperty`].value;
       // Fixed-point iteration converges near a fixed point x* when |g′(x*)| < 1.
       const g = model.runProperty.value.problem.auxiliary;
       if (model.method === "fixedPoint" && latest && g) {
@@ -725,8 +768,8 @@ function playPanel(model: RootFindingModel): Node {
     new VBox({
       align: "left",
       spacing: 8,
-      children: [new HBox({ spacing: 8, children: [step, play, restart] }), speedRow, state, explanation],
-      pdomOrder: [step, play, restart, speed, explanation],
+      children: [new Node({ children: [question, playRow] }), speedRow, state, explanation],
+      pdomOrder: [question, step, play, restart, speed, explanation],
     }),
   );
 }

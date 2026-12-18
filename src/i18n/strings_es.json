@@ -141,7 +141,14 @@
     "normal": "Normal",
     "fast": "Rápida",
     "trail": "Rastro",
-    "trailHelp": "Mantener marcadas en el eje x las estimaciones anteriores."
+    "trailHelp": "Mantener marcadas en el eje x las estimaciones anteriores.",
+    "predictOutcome": "¿Encontrará la raíz?",
+    "finds": "La encuentra",
+    "fails": "Falla",
+    "predictRight": "Correcto.",
+    "predictWrong": "No exactamente.",
+    "findsAnswer": "Esta ejecución converge a una raíz.",
+    "failsAnswer": "Esta ejecución se detiene sin converger a una raíz."
   },
   "a11y": {
     "screenSummary": {

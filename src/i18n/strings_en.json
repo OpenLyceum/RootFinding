@@ -141,7 +141,14 @@
     "normal": "Normal",
     "fast": "Fast",
     "trail": "Trail",
-    "trailHelp": "Keep earlier estimates marked on the x-axis."
+    "trailHelp": "Keep earlier estimates marked on the x-axis.",
+    "predictOutcome": "Will it find the root?",
+    "finds": "Finds it",
+    "fails": "Fails",
+    "predictRight": "Right.",
+    "predictWrong": "Not quite.",
+    "findsAnswer": "This run converges on a root.",
+    "failsAnswer": "This run stops without converging on a root."
   },
   "a11y": {
     "screenSummary": {

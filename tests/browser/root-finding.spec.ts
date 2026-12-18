@@ -1,9 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+/** Step and Run open only after a prediction, so each run starts by making one. */
+const predict = (scope: Page | Locator) => scope.getByRole("button", { name: "Finds it", exact: true }).press("Enter");
 
 test("Error plot describes the tolerance and points from every history page", async ({ page }) => {
   await page.goto("/?ea&screens=1");
   const article = page.getByRole("article");
   const step = article.getByRole("button", { name: "Step", exact: true });
+  await expect(step).toBeHidden();
+  await predict(article);
   for (let i = 0; i < 7; i++) {
     await step.press("Enter");
   }
@@ -42,11 +47,13 @@ test("keyboard edits apply without losing invalid-input context or screen state"
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("x - 1.5");
   await page.keyboard.press("Enter");
+  await predict(article);
   await article.getByRole("button", { name: "Step", exact: true }).press("Enter");
   await expect(article.getByText(/Zero found.*Bisection midpoint.*1.5/)).toBeAttached();
 
   await page.getByRole("button", { name: "Newton’s Method Screen", exact: true }).press("Enter");
   await expect(article.getByRole("textbox", { name: "Derivative f′(x)" })).toHaveValue("3*x^2 - 1");
+  await predict(article);
   await article.getByRole("button", { name: "Run", exact: true }).press("Enter");
   await expect(article.getByRole("button", { name: "Pause", exact: true })).toBeAttached();
   await page.getByRole("button", { name: "Bisection Screen", exact: true }).press("Enter");
@@ -68,6 +75,7 @@ test("all methods can be selected in portrait", async ({ page }) => {
   for (const name of ["False Position", "Secant", "Fixed-Point Iteration", "Brent’s Method"]) {
     await page.getByRole("button", { name: `${name} Screen`, exact: true }).press("Enter");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${name} Screen, Root Finding`);
+    await predict(page);
     await page.getByRole("button", { name: "Step", exact: true }).press("Enter");
     await expect(page.getByRole("article").getByText(/Approximating a root/)).toBeAttached();
   }
@@ -105,6 +113,7 @@ test("automatic zoom follows the bracket and manual bounds stay put", async ({ p
   const initialWidth = Number(await maxX.inputValue()) - Number(await minX.inputValue());
   const initialHeight = Number(await maxY.inputValue()) - Number(await minY.inputValue());
 
+  await predict(article);
   for (let i = 0; i < 4; i++) {
     await step.press("Enter");
   }
@@ -147,6 +156,7 @@ test("open methods frame their latest construction", async ({ page }) => {
   const maxX = article.getByRole("textbox", { name: "x maximum" });
   await expect(article.getByRole("checkbox", { name: "Auto zoom" })).toBeChecked();
   const initialWidth = Number(await maxX.inputValue()) - Number(await minX.inputValue());
+  await predict(article);
   await article.getByRole("button", { name: "Step", exact: true }).press("Enter");
   const lower = Number(await minX.inputValue());
   const upper = Number(await maxX.inputValue());
@@ -171,6 +181,7 @@ test("each method explains its construction using the current iteration", async 
       .getByRole("navigation")
       .getByRole("button", { name: `${name} Screen`, exact: true })
       .press("Enter");
+    await predict(article);
     await article.getByRole("button", { name: "Step", exact: true }).press("Enter");
     await expect(article.getByText(explanation)).toBeAttached();
   }

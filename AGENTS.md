@@ -28,6 +28,12 @@ Root Finding (`root-finding`) has one screen per method: Bisection, Newton, Fals
 - The six top-level screen folders wrap the shared model and view with independent state.
 - `src/main.ts` opens Bisection by default and defers to Joist when a link supplies `screens` or `initialScreen`.
 
+## Predict, then reveal
+
+Each screen asks "Will it find the root?" before the first step. The question takes the Step/Run/Restart row until it is answered, and the verdict shows in the status line. The answer comes from a dry run of a fresh solver (`model.outcome`). A new example, or the first edit that makes it custom, asks again.
+
+`src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) is shared by the math sims. Keep the copies identical and copy a fix to every sim that has it.
+
 ## Compliance carve-outs
 
 None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
