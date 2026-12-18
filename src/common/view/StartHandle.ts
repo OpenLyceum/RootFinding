@@ -1,5 +1,6 @@
 import type { TReadOnlyProperty } from "scenerystack/axon";
 import { type Bounds2, roundSymmetric, Vector2 } from "scenerystack/dot";
+import { Shape } from "scenerystack/kite";
 import { Circle, DragListener, KeyboardDragListener, Node, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import Colors from "../../RootFindingColors.js";
@@ -50,6 +51,7 @@ export class StartHandle extends Node {
       tagName: "div",
       ariaRole: "application",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, RADIUS + 6),
       accessibleName: options.accessibleName,
       accessibleNameBehavior: (_node, nodeOptions, name) => ({ ...nodeOptions, ariaLabel: name }),
     });
