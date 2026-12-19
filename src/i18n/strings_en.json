@@ -8,13 +8,6 @@
     "fixedPoint": "Fixed-Point Iteration",
     "brent": "Brent’s Method"
   },
-  "preferences": {
-    "title": "Simulation",
-    "syntaxHeading": "Custom function syntax",
-    "operators": "Enter arithmetic in x. Use * for multiplication, / for division, and ^ for powers. Parentheses control the order of operations.",
-    "functions": "Use pi or e for constants. Supported functions are abs, sqrt, cbrt, exp, log, sin, cos, tan, and atan.",
-    "example": "For example, sin(x) - x/2. Newton uses f′(x), or differentiates f numerically when f′(x) is blank. Fixed-Point Iteration needs a map g(x)."
-  },
   "solver": {
     "heading": "Starting conditions",
     "preset": "Example",
@@ -151,19 +144,65 @@
     "failsAnswer": "This run stops without converging on a root."
   },
   "a11y": {
-    "screenSummary": {
-      "playArea": "The graph shows the function and the steps of the method. {{method}}",
-      "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
-      "interactionHint": "Try several steps and read the estimates in the history."
+    "common": {
+      "currentDetails": "Current function {{formula}}. {{status}}",
+      "responses": {
+        "stepPattern": "Step {{number}}: {{kind}}, x = {{x}}, residual {{residual}}.",
+        "restarted": "Iteration restarted at the initial conditions.",
+        "errorPlotShown": "Showing error plot of log residual against step.",
+        "historyTableShown": "Showing iteration history table.",
+        "trailShown": "Earlier estimates marked on the x-axis.",
+        "trailHidden": "Trail of earlier estimates hidden."
+      }
     },
-    "currentDetails": "Current function {{formula}}. {{status}}",
-    "responses": {
-      "stepPattern": "Step {{number}}: {{kind}}, x = {{x}}, residual {{residual}}.",
-      "restarted": "Iteration restarted at the initial conditions.",
-      "errorPlotShown": "Showing error plot of log residual against step.",
-      "historyTableShown": "Showing iteration history table.",
-      "trailShown": "Earlier estimates marked on the x-axis.",
-      "trailHidden": "Trail of earlier estimates hidden."
+    "bisection": {
+      "screenSummary": {
+        "playArea": "The graph shows the function and the steps of the method. {{method}}",
+        "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
+        "interactionHint": "Try several steps and read the estimates in the history."
+      }
+    },
+    "newton": {
+      "screenSummary": {
+        "playArea": "The graph shows the function and the steps of the method. {{method}}",
+        "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
+        "interactionHint": "Try several steps and read the estimates in the history."
+      }
+    },
+    "falsePosition": {
+      "screenSummary": {
+        "playArea": "The graph shows the function and the steps of the method. {{method}}",
+        "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
+        "interactionHint": "Try several steps and read the estimates in the history."
+      }
+    },
+    "secant": {
+      "screenSummary": {
+        "playArea": "The graph shows the function and the steps of the method. {{method}}",
+        "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
+        "interactionHint": "Try several steps and read the estimates in the history."
+      }
+    },
+    "fixedPoint": {
+      "screenSummary": {
+        "playArea": "The graph shows the function and the steps of the method. {{method}}",
+        "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
+        "interactionHint": "Try several steps and read the estimates in the history."
+      }
+    },
+    "brent": {
+      "screenSummary": {
+        "playArea": "The graph shows the function and the steps of the method. {{method}}",
+        "controlArea": "Choose an example or edit its expressions and starting values. Use Step for a single iteration.",
+        "interactionHint": "Try several steps and read the estimates in the history."
+      }
     }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "syntaxHeading": "Custom function syntax",
+    "operators": "Enter arithmetic in x. Use * for multiplication, / for division, and ^ for powers. Parentheses control the order of operations.",
+    "functions": "Use pi or e for constants. Supported functions are abs, sqrt, cbrt, exp, log, sin, cos, tan, and atan.",
+    "example": "For example, sin(x) - x/2. Newton uses f′(x), or differentiates f numerically when f′(x) is blank. Fixed-Point Iteration needs a map g(x)."
   }
 }
