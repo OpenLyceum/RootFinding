@@ -1,6 +1,7 @@
 import { BooleanProperty, DerivedProperty, Multilink, NumberProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Bounds2, roundSymmetric } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
+import { StringUtils } from "scenerystack/phetcommon";
 import { Circle, HBox, Line, Node, Path, Rectangle, RichText, Text, VBox } from "scenerystack/scenery";
 import { PhetFont, ResetAllButton, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView } from "scenerystack/sim";
@@ -38,7 +39,7 @@ import { RootFindingPanel } from "../RootFindingPanel.js";
 import { type AxisField, GraphViewport } from "./GraphViewport.js";
 import { createIterationGraph, formatNumber } from "./IterationGraph.js";
 import { RootFindingScreenSummaryContent } from "./RootFindingScreenSummaryContent.js";
-import { createStepExplanation, interpolate } from "./StepExplanation.js";
+import { createStepExplanation } from "./StepExplanation.js";
 
 type Label = TReadOnlyProperty<string>;
 const strings = () => StringManager.getInstance().getSolverStrings();
@@ -225,7 +226,7 @@ function axisControls(model: RootFindingModel, viewport: GraphViewport): Node {
     ),
   );
   const auto = checkbox(viewport.autoProperty, s.autoZoomStringProperty, s.autoAxesHintStringProperty);
-  const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+  const a11yResponses = StringManager.getInstance().getA11yStrings().common.responses;
   const trail = checkbox(model.showTrailProperty, s.trailStringProperty, s.trailHelpStringProperty, {
     checked: a11yResponses.trailShownStringProperty,
     unchecked: a11yResponses.trailHiddenStringProperty,
@@ -505,7 +506,7 @@ function historyPanel(model: RootFindingModel): Node {
     78,
   );
   const pageLabel = label("", 13, 60);
-  const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+  const a11yResponses = StringManager.getInstance().getA11yStrings().common.responses;
   const plotToggle = new Checkbox(showPlotProperty, label(s.errorPlotStringProperty, 13, 110), {
     boxWidth: 15,
     spacing: 6,
@@ -601,7 +602,9 @@ function historyPanel(model: RootFindingModel): Node {
             `${s.iterationStringProperty.value} ${stepNumber(record, i)}, ${s.residualStringProperty.value} ${formatNumber(Math.abs(record.estimate.y))}`,
         );
         resultText.innerContent = [
-          interpolate(s.plotToleranceStringProperty.value, { value: formatNumber(model.toleranceProperty.value) }),
+          StringUtils.fillIn(s.plotToleranceStringProperty.value, {
+            value: formatNumber(model.toleranceProperty.value),
+          }),
           points.join(". ") || s.emptyStringProperty.value,
         ].join(" ");
       } else {
@@ -626,7 +629,7 @@ function playPanel(model: RootFindingModel): Node {
     92,
     true,
   );
-  const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+  const a11yResponses = StringManager.getInstance().getA11yStrings().common.responses;
   const stepUtterance = new Utterance();
   const step = button(
     s.stepStringProperty,
@@ -635,7 +638,7 @@ function playPanel(model: RootFindingModel): Node {
       const { history, status } = model.runProperty.value;
       const latest = history.at(-1);
       if (latest) {
-        stepUtterance.alert = interpolate(a11yResponses.stepPatternStringProperty.value, {
+        stepUtterance.alert = StringUtils.fillIn(a11yResponses.stepPatternStringProperty.value, {
           number: String(stepNumber(latest, history.length - 1)),
           kind: s[`${latest.kind}StringProperty`].value,
           x: formatNumber(latest.estimate.x),
@@ -746,7 +749,7 @@ function playPanel(model: RootFindingModel): Node {
         status === "ready" && feedbackProperty.value
           ? feedbackProperty.value
           : status === "working" && latest
-            ? interpolate(s.stepHeaderStringProperty.value, {
+            ? StringUtils.fillIn(s.stepHeaderStringProperty.value, {
                 number: String(history.length),
                 kind: s[`${latest.kind}StringProperty`].value,
               })
@@ -755,7 +758,7 @@ function playPanel(model: RootFindingModel): Node {
       const g = model.runProperty.value.problem.auxiliary;
       if (model.method === "fixedPoint" && latest && g) {
         const slope = Math.abs(numericalDerivative(g)(latest.estimate.x));
-        state.string += `  ·  ${interpolate(s.mapSlopeStringProperty.value, { value: formatNumber(slope) })}`;
+        state.string += `  ·  ${StringUtils.fillIn(s.mapSlopeStringProperty.value, { value: formatNumber(slope) })}`;
       }
       state.fill = active
         ? Colors.textColorProperty
@@ -785,26 +788,26 @@ export class RootFindingScreenView extends ScreenView {
     const s = strings();
     const method: Method = model.method;
     const description = s[`${method}DescriptionStringProperty`];
-    const { currentDetailsStringProperty } = StringManager.getInstance().getA11yStrings();
+    const { currentDetailsStringProperty } = StringManager.getInstance().getA11yStrings().common;
     const details = DerivedProperty.deriveAny(
       [model.runProperty, model.appliedInputsProperty, currentDetailsStringProperty, ...Object.values(s)],
       () => {
         const { history, status, bracket } = model.runProperty.value;
         const applied = model.appliedInputsProperty.value;
         const latest = history.at(-1);
-        const current = interpolate(currentDetailsStringProperty.value, {
+        const current = StringUtils.fillIn(currentDetailsStringProperty.value, {
           formula: applied.function,
           status: s[`${status}StringProperty`].value,
         });
         const construction = latest
-          ? interpolate(s.detailStringProperty.value, {
+          ? StringUtils.fillIn(s.detailStringProperty.value, {
               kind: s[`${latest.kind}StringProperty`].value,
               x: formatNumber(latest.estimate.x),
               residual: formatNumber(Math.abs(latest.estimate.y)),
             })
           : "";
         const interval = bracket
-          ? interpolate(s.bracketDetailStringProperty.value, {
+          ? StringUtils.fillIn(s.bracketDetailStringProperty.value, {
               a: formatNumber(bracket[0].x),
               b: formatNumber(bracket[1].x),
             })
@@ -814,7 +817,7 @@ export class RootFindingScreenView extends ScreenView {
     );
     super({
       layoutBounds: new Bounds2(0, 0, 1024, 728),
-      screenSummaryContent: new RootFindingScreenSummaryContent(description, details),
+      screenSummaryContent: new RootFindingScreenSummaryContent(method, description, details),
     });
 
     const menuLayer = new Node();

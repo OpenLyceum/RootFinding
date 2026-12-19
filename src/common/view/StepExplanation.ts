@@ -1,4 +1,5 @@
 import { Multilink } from "scenerystack/axon";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, Rectangle, RichText, Text, VBox } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -16,12 +17,8 @@ const TAG_WIDTH = 69;
 const ROW_HEIGHT = 39;
 const GAP = 8;
 
-export function interpolate(pattern: string, values: Record<string, string>): string {
-  return pattern.replace(/\{\{(\w+)\}\}/g, (_, key: string) => values[key] ?? "");
-}
-
 function translate(property: { value: string }, values: Record<string, number>): string {
-  return interpolate(
+  return StringUtils.fillIn(
     property.value,
     Object.fromEntries(
       Object.entries(values).map(([key, value]) => [key, Number.isFinite(value) ? formatNumber(value) : "—"]),

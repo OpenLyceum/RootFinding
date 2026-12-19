@@ -8,13 +8,6 @@
     "fixedPoint": "Iteración de punto fijo",
     "brent": "Método de Brent"
   },
-  "preferences": {
-    "title": "Simulación",
-    "syntaxHeading": "Sintaxis de funciones personalizadas",
-    "operators": "Escriba una expresión en x. Use * para multiplicar, / para dividir y ^ para potencias. Los paréntesis fijan el orden de las operaciones.",
-    "functions": "Use pi o e para las constantes. Las funciones admitidas son abs, sqrt, cbrt, exp, log, sin, cos, tan y atan.",
-    "example": "Por ejemplo, sin(x) - x/2. El método de Newton usa f′(x), o deriva f numéricamente si f′(x) está vacía. La iteración de punto fijo requiere una función g(x)."
-  },
   "solver": {
     "heading": "Condiciones iniciales",
     "preset": "Ejemplo",
@@ -151,19 +144,65 @@
     "failsAnswer": "Esta ejecución se detiene sin converger a una raíz."
   },
   "a11y": {
-    "screenSummary": {
-      "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
-      "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
-      "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+    "common": {
+      "currentDetails": "Función actual {{formula}}. {{status}}",
+      "responses": {
+        "stepPattern": "Paso {{number}}: {{kind}}, x = {{x}}, residuo {{residual}}.",
+        "restarted": "Iteración reiniciada con las condiciones iniciales.",
+        "errorPlotShown": "Mostrando la gráfica del error en función del paso.",
+        "historyTableShown": "Mostrando la tabla del historial de iteraciones.",
+        "trailShown": "Estimaciones anteriores marcadas en el eje x.",
+        "trailHidden": "Rastro de estimaciones anteriores oculto."
+      }
     },
-    "currentDetails": "Función actual {{formula}}. {{status}}",
-    "responses": {
-      "stepPattern": "Paso {{number}}: {{kind}}, x = {{x}}, residuo {{residual}}.",
-      "restarted": "Iteración reiniciada con las condiciones iniciales.",
-      "errorPlotShown": "Mostrando la gráfica del error en función del paso.",
-      "historyTableShown": "Mostrando la tabla del historial de iteraciones.",
-      "trailShown": "Estimaciones anteriores marcadas en el eje x.",
-      "trailHidden": "Rastro de estimaciones anteriores oculto."
+    "bisection": {
+      "screenSummary": {
+        "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+        "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+        "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+      }
+    },
+    "newton": {
+      "screenSummary": {
+        "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+        "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+        "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+      }
+    },
+    "falsePosition": {
+      "screenSummary": {
+        "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+        "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+        "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+      }
+    },
+    "secant": {
+      "screenSummary": {
+        "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+        "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+        "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+      }
+    },
+    "fixedPoint": {
+      "screenSummary": {
+        "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+        "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+        "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+      }
+    },
+    "brent": {
+      "screenSummary": {
+        "playArea": "La gráfica muestra la función y los pasos del método. {{method}}",
+        "controlArea": "Elija un ejemplo o edite las expresiones y los valores iniciales. Use Un paso para una sola iteración.",
+        "interactionHint": "Pruebe varios pasos y lea las estimaciones en el historial."
+      }
     }
+  },
+  "preferences": {
+    "title": "Simulación",
+    "syntaxHeading": "Sintaxis de funciones personalizadas",
+    "operators": "Escriba una expresión en x. Use * para multiplicar, / para dividir y ^ para potencias. Los paréntesis fijan el orden de las operaciones.",
+    "functions": "Use pi o e para las constantes. Las funciones admitidas son abs, sqrt, cbrt, exp, log, sin, cos, tan y atan.",
+    "example": "Por ejemplo, sin(x) - x/2. El método de Newton usa f′(x), o deriva f numéricamente si f′(x) está vacía. La iteración de punto fijo requiere una función g(x)."
   }
 }

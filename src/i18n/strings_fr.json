@@ -8,13 +8,6 @@
     "fixedPoint": "Itération du point fixe",
     "brent": "Méthode de Brent"
   },
-  "preferences": {
-    "title": "Simulation",
-    "syntaxHeading": "Syntaxe des fonctions personnalisées",
-    "operators": "Saisissez une expression en x. Utilisez * pour la multiplication, / pour la division et ^ pour les puissances. Les parenthèses fixent l’ordre des opérations.",
-    "functions": "Utilisez pi ou e pour les constantes. Fonctions disponibles : abs, sqrt, cbrt, exp, log, sin, cos, tan et atan.",
-    "example": "Par exemple, sin(x) - x/2. La méthode de Newton utilise f′(x), ou dérive f numériquement si f′(x) est vide. L’itération du point fixe demande une fonction g(x)."
-  },
   "solver": {
     "heading": "Conditions initiales",
     "preset": "Exemple",
@@ -151,19 +144,65 @@
     "failsAnswer": "Ce calcul s’arrête sans converger vers une racine."
   },
   "a11y": {
-    "screenSummary": {
-      "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
-      "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
-      "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+    "common": {
+      "currentDetails": "Fonction actuelle {{formula}}. {{status}}",
+      "responses": {
+        "stepPattern": "Pas {{number}} : {{kind}}, x = {{x}}, résidu {{residual}}.",
+        "restarted": "Itération recommencée aux conditions initiales.",
+        "errorPlotShown": "Affichage du graphe de l’erreur en fonction du pas.",
+        "historyTableShown": "Affichage du tableau d’historique des itérations.",
+        "trailShown": "Estimations précédentes marquées sur l’axe des x.",
+        "trailHidden": "Trace des estimations précédentes masquée."
+      }
     },
-    "currentDetails": "Fonction actuelle {{formula}}. {{status}}",
-    "responses": {
-      "stepPattern": "Pas {{number}} : {{kind}}, x = {{x}}, résidu {{residual}}.",
-      "restarted": "Itération recommencée aux conditions initiales.",
-      "errorPlotShown": "Affichage du graphe de l’erreur en fonction du pas.",
-      "historyTableShown": "Affichage du tableau d’historique des itérations.",
-      "trailShown": "Estimations précédentes marquées sur l’axe des x.",
-      "trailHidden": "Trace des estimations précédentes masquée."
+    "bisection": {
+      "screenSummary": {
+        "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+        "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+        "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+      }
+    },
+    "newton": {
+      "screenSummary": {
+        "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+        "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+        "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+      }
+    },
+    "falsePosition": {
+      "screenSummary": {
+        "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+        "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+        "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+      }
+    },
+    "secant": {
+      "screenSummary": {
+        "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+        "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+        "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+      }
+    },
+    "fixedPoint": {
+      "screenSummary": {
+        "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+        "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+        "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+      }
+    },
+    "brent": {
+      "screenSummary": {
+        "playArea": "Le graphique montre la fonction et les étapes de la méthode. {{method}}",
+        "controlArea": "Choisissez un exemple ou modifiez les expressions et les valeurs initiales. Utilisez Un pas pour une seule itération.",
+        "interactionHint": "Essayez plusieurs pas et lisez les estimations dans l’historique."
+      }
     }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "syntaxHeading": "Syntaxe des fonctions personnalisées",
+    "operators": "Saisissez une expression en x. Utilisez * pour la multiplication, / pour la division et ^ pour les puissances. Les parenthèses fixent l’ordre des opérations.",
+    "functions": "Utilisez pi ou e pour les constantes. Fonctions disponibles : abs, sqrt, cbrt, exp, log, sin, cos, tan et atan.",
+    "example": "Par exemple, sin(x) - x/2. La méthode de Newton utilise f′(x), ou dérive f numériquement si f′(x) est vide. L’itération du point fixe demande une fonction g(x)."
   }
 }
