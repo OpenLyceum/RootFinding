@@ -74,7 +74,7 @@ renders the shared `RootFindingScreenView` with independent state:
 
 - **Screen summary:** `RootFindingScreenSummaryContent` receives the method description
   and a live `DerivedProperty` announcing the active formula, status, latest estimate/residual,
-  and active bracket. Top-level `a11y` strings live in `src/i18n/strings_en.json`, `src/i18n/strings_es.json`, and `src/i18n/strings_fr.json`.
+  and active bracket. Per-screen `a11y.<method>.screenSummary` strings and shared `a11y.common` strings live in `src/i18n/strings_en.json`, `src/i18n/strings_es.json`, and `src/i18n/strings_fr.json`.
 - **PDOM order:** `RootFindingScreenView` wraps `[this.controls, this.graph, this.history, this.resetAll, menuLayer]`
   in a child `Node` with `pdomOrder` (never setting `pdomOrder` on `ScreenView`).
 - **Keyboard dragging and help:** `StartHandle` attaches both a `DragListener` and a
