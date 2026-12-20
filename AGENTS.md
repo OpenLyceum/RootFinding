@@ -40,7 +40,7 @@ None. This sim follows the template, the compliance audit and the skill probes w
 
 ## Testing
 
-See the shared Vitest setup (`vitest.config.ts`, `tests/setup.ts`) and `tests/memory-leak.test.ts` for disposal coverage. Add sim-specific unit tests under `tests/` as physics and UI logic land.
+`tests/common/model/solver.test.ts` and `playback.test.ts` cover all six methods, tolerances and replay; `tests/outcome-prediction.test.ts` and `tests/prediction.test.ts` cover outcome predictions; `tests/browser/root-finding.spec.ts` covers browser and keyboard flows; `tests/memory-leak.test.ts` covers disposal. Details in [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 ## Accessibility
 

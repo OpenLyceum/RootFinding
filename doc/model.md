@@ -1,8 +1,22 @@
-# Model — Root Finding
+# Root Finding — Model
 
-A root is an \(x\)-value for which \(f(x) = 0\). Start on the common cubic
-(\(x^3 - x - 2\)) across the six screens to compare constructions, convergence speed,
-and iteration counts.
+Educator-facing guide to the six root-finding algorithms, preset stress cases, stopping criteria
+and diagnostics. Code structure and design choices are in
+[implementation-notes.md](./implementation-notes.md).
+
+## Overview
+
+Root Finding compares six numerical methods for solving \(f(x) = 0\) — one screen per method
+(**Bisection**, **Newton's Method**, **False Position**, **Secant Method**, **Fixed-Point
+Iteration** and **Brent's Method**). Every screen opens on the same cubic \(x^3 - x - 2\) so
+students can compare geometric constructions, convergence rates and failure modes directly, or type
+their own expressions.
+
+**Predict, then reveal:** before taking the first step on a problem, each screen asks **"Will it
+find the root?"** (`finds` vs `fails`), occupying the Step / Run / Restart row until the student
+commits. Answering reveals the playback controls and displays the verdict in the status line
+(judged against a full dry run of the method at the current tolerance); selecting a new preset or
+making the first custom input edit asks again.
 
 ## Bracketing methods
 
@@ -78,9 +92,17 @@ stress cases:
   Slow (\(\tfrac{1}{3}\times\)), Normal (\(1\times\), 0.9 s per step), and Fast (\(3\times\))
   speeds.
 
-## Simplifications
+## Simplifications and assumptions
 
 - All calculations use IEEE 754 double-precision floating-point arithmetic.
 - A sign change across \([a, b]\) guarantees a root only when \(f\) is continuous on the
   interval; discontinuities can still satisfy the endpoint sign test.
 - Expressions are bounded to 160 characters and starting values to \(|x| \le 10^6\).
+
+## References
+
+- Richard P. Brent, *Algorithms for Minimization without Derivatives* (Prentice-Hall, 1973), Ch. 4:
+  *An Algorithm with Guaranteed Convergence for Finding a Zero of a Function*
+  (<https://maths-people.anu.edu.au/~brent/pub/pub005.html>).
+- Standard root-finding methods (Bisection, False Position, Newton, Secant, Fixed-Point) as in
+  Richard L. Burden & J. Douglas Faires, *Numerical Analysis*, Ch. 2.
