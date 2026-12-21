@@ -32,6 +32,8 @@ Root Finding (`root-finding`) has one screen per method: Bisection, Newton, Fals
 
 Each screen asks "Will it find the root?" before the first step. The question takes the Step/Run/Restart row until it is answered, and the verdict shows in the status line. The answer comes from a dry run of a fresh solver (`model.outcome`). A new example, or the first edit that makes it custom, asks again.
 
+The `predictFirst` query parameter / Preferences → Simulation checkbox (default on) skips the question for demonstrations; `tolerance` sets the starting (and Reset All) tolerance. Both are documented in `src/preferences/rootFindingQueryParameters.ts` and [`doc/implementation-notes.md`](doc/implementation-notes.md).
+
 `src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) is shared by the math sims. Keep the copies identical and copy a fix to every sim that has it.
 
 ## Compliance carve-outs

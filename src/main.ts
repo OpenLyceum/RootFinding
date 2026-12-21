@@ -19,7 +19,6 @@
 // brand.js MUST be first; importing it runs the whole chain (init→assert→splash→brand) before main.
 import "./brand.js";
 
-import { QueryStringMachine } from "scenerystack/query-string-machine";
 import { onReadyToLaunch, PreferencesModel, Sim } from "scenerystack/sim";
 import { Tandem } from "scenerystack/tandem";
 import { BisectionScreen } from "./bisection/BisectionScreen.js";
@@ -30,6 +29,7 @@ import { StringManager } from "./i18n/StringManager.js";
 import { NewtonsMethodScreen } from "./newton/NewtonsMethodScreen.js";
 import { RootFindingPreferencesModel } from "./preferences/RootFindingPreferencesModel.js";
 import { RootFindingPreferencesNode } from "./preferences/RootFindingPreferencesNode.js";
+import { hasScreenSelectionQueryParameter } from "./preferences/rootFindingQueryParameters.js";
 import RootFindingColors from "./RootFindingColors.js";
 import { SecantScreen } from "./secant/SecantScreen.js";
 
@@ -38,32 +38,32 @@ onReadyToLaunch(() => {
 
   const simPreferences = new RootFindingPreferencesModel(Tandem.ROOT.createTandem("preferences"));
   const screens = [
-    new BisectionScreen({
+    new BisectionScreen(simPreferences, {
       name: stringManager.getScreenNames().bisectionStringProperty,
       tandem: Tandem.ROOT.createTandem("bisectionScreen"),
       backgroundColorProperty: RootFindingColors.backgroundColorProperty,
     }),
-    new NewtonsMethodScreen({
+    new NewtonsMethodScreen(simPreferences, {
       name: stringManager.getScreenNames().newtonStringProperty,
       tandem: Tandem.ROOT.createTandem("newtonScreen"),
       backgroundColorProperty: RootFindingColors.backgroundColorProperty,
     }),
-    new FalsePositionScreen({
+    new FalsePositionScreen(simPreferences, {
       name: stringManager.getScreenNames().falsePositionStringProperty,
       tandem: Tandem.ROOT.createTandem("falsePositionScreen"),
       backgroundColorProperty: RootFindingColors.backgroundColorProperty,
     }),
-    new SecantScreen({
+    new SecantScreen(simPreferences, {
       name: stringManager.getScreenNames().secantStringProperty,
       tandem: Tandem.ROOT.createTandem("secantScreen"),
       backgroundColorProperty: RootFindingColors.backgroundColorProperty,
     }),
-    new FixedPointIterationScreen({
+    new FixedPointIterationScreen(simPreferences, {
       name: stringManager.getScreenNames().fixedPointStringProperty,
       tandem: Tandem.ROOT.createTandem("fixedPointScreen"),
       backgroundColorProperty: RootFindingColors.backgroundColorProperty,
     }),
-    new BrentsMethodScreen({
+    new BrentsMethodScreen(simPreferences, {
       name: stringManager.getScreenNames().brentStringProperty,
       tandem: Tandem.ROOT.createTandem("brentScreen"),
       backgroundColorProperty: RootFindingColors.backgroundColorProperty,
@@ -77,7 +77,9 @@ onReadyToLaunch(() => {
         supportsInteractiveHighlights: true,
       },
       simulationOptions: {
-        customPreferences: [{ createContent: () => new RootFindingPreferencesNode(simPreferences) }],
+        customPreferences: [
+          { createContent: (tandem: Tandem) => new RootFindingPreferencesNode(simPreferences, tandem) },
+        ],
       },
       localizationOptions: { supportsDynamicLocale: true },
     }),
@@ -91,10 +93,7 @@ onReadyToLaunch(() => {
     },
   });
 
-  // Joist owns screen selection when a deep link supplies either of its screen parameters.
-  const hasScreenSelection =
-    QueryStringMachine.containsKey("initialScreen") || QueryStringMachine.containsKey("screens");
-  if (!hasScreenSelection) {
+  if (!hasScreenSelectionQueryParameter) {
     sim.isConstructionCompleteProperty.lazyLink((complete) => {
       if (complete) {
         sim.selectedScreenProperty.value = screens[0];

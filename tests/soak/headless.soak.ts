@@ -17,18 +17,25 @@ import { BrentsMethodScreen } from "../../src/brent/BrentsMethodScreen.js";
 import { FalsePositionScreen } from "../../src/false-position/FalsePositionScreen.js";
 import { FixedPointIterationScreen } from "../../src/fixed-point/FixedPointIterationScreen.js";
 import { NewtonsMethodScreen } from "../../src/newton/NewtonsMethodScreen.js";
+import { RootFindingPreferencesModel } from "../../src/preferences/RootFindingPreferencesModel.js";
 import RootFindingColors from "../../src/RootFindingColors.js";
 import { SecantScreen } from "../../src/secant/SecantScreen.js";
 import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 
 describeHeadlessSoak({
-  screens: () => [
-    new BisectionScreen({ name: new StringProperty("Bisection"), tandem: Tandem.OPT_OUT }),
-    new NewtonsMethodScreen({ name: new StringProperty("Newton’s Method"), tandem: Tandem.OPT_OUT }),
-    new FalsePositionScreen({ name: new StringProperty("False Position"), tandem: Tandem.OPT_OUT }),
-    new SecantScreen({ name: new StringProperty("Secant"), tandem: Tandem.OPT_OUT }),
-    new FixedPointIterationScreen({ name: new StringProperty("Fixed-Point Iteration"), tandem: Tandem.OPT_OUT }),
-    new BrentsMethodScreen({ name: new StringProperty("Brent’s Method"), tandem: Tandem.OPT_OUT }),
-  ],
+  screens: () => {
+    const preferences = new RootFindingPreferencesModel();
+    return [
+      new BisectionScreen(preferences, { name: new StringProperty("Bisection"), tandem: Tandem.OPT_OUT }),
+      new NewtonsMethodScreen(preferences, { name: new StringProperty("Newton’s Method"), tandem: Tandem.OPT_OUT }),
+      new FalsePositionScreen(preferences, { name: new StringProperty("False Position"), tandem: Tandem.OPT_OUT }),
+      new SecantScreen(preferences, { name: new StringProperty("Secant"), tandem: Tandem.OPT_OUT }),
+      new FixedPointIterationScreen(preferences, {
+        name: new StringProperty("Fixed-Point Iteration"),
+        tandem: Tandem.OPT_OUT,
+      }),
+      new BrentsMethodScreen(preferences, { name: new StringProperty("Brent’s Method"), tandem: Tandem.OPT_OUT }),
+    ];
+  },
   tracked: () => ({ RootFindingColors }),
 });

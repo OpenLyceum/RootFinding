@@ -40,6 +40,19 @@ Each of the six screens (`src/bisection/`, `src/newton/`, `src/false-position/`,
   closures shared by `RootSolver` and `IterationGraph`, avoiding `Function`/`eval` CSP hazards.
   Preferences → Simulation (`RootFindingPreferencesNode`) displays localized expression-syntax help.
 
+## Query parameters and preferences
+
+Declared and documented in `src/preferences/rootFindingQueryParameters.ts`, which also exports
+`hasScreenSelectionQueryParameter` (Joist's `initialScreen` / `screens` present), so `main.ts`
+only forces Bisection when the link does not choose a screen.
+
+| Parameter | Type (default) | Effect |
+|---|---|---|
+| `predictFirst` | boolean (`true`) | Live preference (Preferences → Simulation, `predictFirstProperty`). Off: the "Will it find the root?" question hides and Step/Run/Restart open immediately. `playPanel` ORs it with `prediction.revealedProperty`; turning it back on mid-run pauses playback. |
+| `tolerance` | number (`1e-6`), one of `TOLERANCES` | Startup only: the tolerance every screen starts with and Reset All restores. `RootFindingScreen` passes it to `RootFindingModel`. Not a preference because the Tolerance menu already changes it live. |
+
+Example: `?tolerance=1e-10&predictFirst=false`.
+
 ## Accessibility
 
 - `RootFindingScreenSummaryContent` announces the method, active formula, solver status, latest
@@ -58,5 +71,7 @@ Each of the six screens (`src/bisection/`, `src/newton/`, `src/false-position/`,
   behavior.
 - `tests/TimeModel.test.ts` and `tests/memory-leak.test.ts` — clock unit tests and WeakRef/GC
   disposal for `TimeModel` and `RootFindingModel`.
+- `tests/preferences.test.ts` — query-parameter defaults, `predictFirstProperty` reset, and the
+  start-up tolerance surviving Reset All.
 - `tests/browser/root-finding.spec.ts` (`npm run test:browser`) — Playwright end-to-end and
   keyboard accessibility checks.

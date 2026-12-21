@@ -203,6 +203,7 @@
     "syntaxHeading": "Syntaxe des fonctions personnalisées",
     "operators": "Saisissez une expression en x. Utilisez * pour la multiplication, / pour la division et ^ pour les puissances. Les parenthèses fixent l’ordre des opérations.",
     "functions": "Utilisez pi ou e pour les constantes. Fonctions disponibles : abs, sqrt, cbrt, exp, log, sin, cos, tan et atan.",
-    "example": "Par exemple, sin(x) - x/2. La méthode de Newton utilise f′(x), ou dérive f numériquement si f′(x) est vide. L’itération du point fixe demande une fonction g(x)."
+    "example": "Par exemple, sin(x) - x/2. La méthode de Newton utilise f′(x), ou dérive f numériquement si f′(x) est vide. L’itération du point fixe demande une fonction g(x).",
+    "predictFirst": "Prédire d’abord : demander « Trouvera-t-elle la racine ? » avant d’activer Un pas et Démarrer"
   }
 }

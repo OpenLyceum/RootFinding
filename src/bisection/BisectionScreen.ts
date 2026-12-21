@@ -1,8 +1,9 @@
 import type { ScreenOptions } from "scenerystack/sim";
 import { RootFindingScreen } from "../common/RootFindingScreen.js";
+import type { RootFindingPreferencesModel } from "../preferences/RootFindingPreferencesModel.js";
 
 export class BisectionScreen extends RootFindingScreen {
-  public constructor(options: ScreenOptions) {
-    super("bisection", options);
+  public constructor(preferences: RootFindingPreferencesModel, options: ScreenOptions) {
+    super("bisection", preferences, options);
   }
 }

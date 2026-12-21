@@ -8,6 +8,7 @@ import { ScreenView } from "scenerystack/sim";
 import { Checkbox, ComboBox, HorizontalAquaRadioButtonGroup, RectangularPushButton } from "scenerystack/sun";
 import { Utterance } from "scenerystack/utterance-queue";
 import { StringManager } from "../../i18n/StringManager.js";
+import type { RootFindingPreferencesModel } from "../../preferences/RootFindingPreferencesModel.js";
 import Colors from "../../RootFindingColors.js";
 import {
   AXIS_FIELD_HEIGHT,
@@ -615,7 +616,7 @@ function historyPanel(model: RootFindingModel): Node {
   return panel;
 }
 
-function playPanel(model: RootFindingModel): Node {
+function playPanel(model: RootFindingModel, predictFirstProperty: TReadOnlyProperty<boolean>): Node {
   const s = strings();
   const playLabelProperty = new DerivedProperty(
     [model.timer.isPlayingProperty, s.playStringProperty, s.pauseStringProperty],
@@ -678,6 +679,11 @@ function playPanel(model: RootFindingModel): Node {
   const explanation = createStepExplanation(model);
   // Predict, then reveal: Step and Run open once the student has said whether the run will find a root.
   const { prediction } = model;
+  // With "predict first" off, Step and Run open without a prediction.
+  const unlockedProperty = new DerivedProperty(
+    [prediction.revealedProperty, predictFirstProperty],
+    (committed, predictFirst) => committed || !predictFirst,
+  );
   const outcomeButtons = outcomes.map((outcome) =>
     button(s[`${outcome}StringProperty`], () => prediction.commit(outcome), 76),
   );
@@ -704,9 +710,12 @@ function playPanel(model: RootFindingModel): Node {
     children: [label(s.predictOutcomeStringProperty, 14, SETUP_WIDTH - 2 * 76 - 16, true), ...outcomeButtons],
   });
   const playRow = new HBox({ spacing: 8, children: [step, play, restart] });
-  prediction.revealedProperty.link((revealed) => {
-    question.visible = !revealed;
-    playRow.visible = revealed;
+  unlockedProperty.link((unlocked) => {
+    question.visible = !unlocked;
+    playRow.visible = unlocked;
+    if (!unlocked) {
+      model.pause();
+    }
   });
   const verdictUtterance = new Utterance();
   feedbackProperty.lazyLink((feedback) => {
@@ -732,7 +741,7 @@ function playPanel(model: RootFindingModel): Node {
   Multilink.multilinkAny(
     [
       model.runProperty,
-      prediction.revealedProperty,
+      unlockedProperty,
       ...statusKeys.map((k) => s[`${k}StringProperty`]),
       ...kindKeys.map((k) => s[`${k}StringProperty`]),
       feedbackProperty,
@@ -742,8 +751,8 @@ function playPanel(model: RootFindingModel): Node {
     () => {
       const { history, status } = model.runProperty.value;
       const active = status === "ready" || status === "working";
-      play.enabled = active && prediction.revealedProperty.value;
-      step.enabled = active && prediction.revealedProperty.value;
+      play.enabled = active && unlockedProperty.value;
+      step.enabled = active && unlockedProperty.value;
       const latest = history.at(-1);
       state.string =
         status === "ready" && feedbackProperty.value
@@ -784,7 +793,7 @@ export class RootFindingScreenView extends ScreenView {
   private readonly history: Node;
   private readonly resetAll: Node;
 
-  public constructor(model: RootFindingModel, title: Label) {
+  public constructor(model: RootFindingModel, title: Label, preferences: RootFindingPreferencesModel) {
     const s = strings();
     const method: Method = model.method;
     const description = s[`${method}DescriptionStringProperty`];
@@ -844,7 +853,7 @@ export class RootFindingScreenView extends ScreenView {
     this.controls = new VBox({
       align: "left",
       spacing: 12,
-      children: [playPanel(model), setupPanel(model, menuLayer)],
+      children: [playPanel(model, preferences.predictFirstProperty), setupPanel(model, menuLayer)],
     });
     this.resetAll = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,

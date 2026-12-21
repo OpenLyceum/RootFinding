@@ -203,6 +203,7 @@
     "syntaxHeading": "Custom function syntax",
     "operators": "Enter arithmetic in x. Use * for multiplication, / for division, and ^ for powers. Parentheses control the order of operations.",
     "functions": "Use pi or e for constants. Supported functions are abs, sqrt, cbrt, exp, log, sin, cos, tan, and atan.",
-    "example": "For example, sin(x) - x/2. Newton uses f′(x), or differentiates f numerically when f′(x) is blank. Fixed-Point Iteration needs a map g(x)."
+    "example": "For example, sin(x) - x/2. Newton uses f′(x), or differentiates f numerically when f′(x) is blank. Fixed-Point Iteration needs a map g(x).",
+    "predictFirst": "Predict first: ask “Will it find the root?” before Step and Run open"
   }
 }

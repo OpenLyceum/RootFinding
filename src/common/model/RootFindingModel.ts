@@ -30,7 +30,7 @@ export class RootFindingModel implements TModel {
     ]),
   });
   /** Convergence tolerance; changing it replays the run to the same step. */
-  public readonly toleranceProperty = new Property<number>(TOLERANCE, { validValues: TOLERANCES });
+  public readonly toleranceProperty: Property<number>;
   /** Whether earlier estimates stay marked on the x-axis. */
   public readonly showTrailProperty = new BooleanProperty(true);
   public readonly inputsProperty: Property<Inputs>;
@@ -48,8 +48,13 @@ export class RootFindingModel implements TModel {
 
   public readonly method: Method;
 
-  public constructor(method: Method) {
+  /**
+   * @param method - the root-finding method this screen runs
+   * @param initialTolerance - the tolerance the screen starts with and Reset All restores; one of TOLERANCES
+   */
+  public constructor(method: Method, initialTolerance = TOLERANCE) {
     this.method = method;
+    this.toleranceProperty = new Property<number>(initialTolerance, { validValues: TOLERANCES });
     const inputs = presetInputs(method, "cubic");
     const result = validateInputs(method, inputs);
     if (!("problem" in result)) {
@@ -196,7 +201,7 @@ export class RootFindingModel implements TModel {
     this.prediction.reset();
     this.timer.reset();
     this.showTrailProperty.reset();
-    // Back to the default tolerance before the preset reloads, so the run is replayed only once.
+    // Back to the initial tolerance before the preset reloads, so the run is replayed only once.
     this.toleranceProperty.reset();
     if (this.presetProperty.value === "cubic") {
       this.loadPreset("cubic");

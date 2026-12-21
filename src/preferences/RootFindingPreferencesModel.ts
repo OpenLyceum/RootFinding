@@ -1,12 +1,32 @@
+/**
+ * RootFindingPreferencesModel.ts
+ *
+ * Model for the simulation-specific preferences shown in Preferences →
+ * Simulation. Each preference Property takes its initial value from the
+ * corresponding query parameter in rootFindingQueryParameters.
+ *
+ * The sim's one preference is whether each screen asks for a prediction before
+ * Step and Run open. The tab also shows expression syntax help.
+ */
+
+import { BooleanProperty } from "scenerystack/axon";
 import type { Tandem } from "scenerystack/tandem";
 import RootFindingNamespace from "../RootFindingNamespace.js";
-import "./rootFindingQueryParameters.js";
+import rootFindingQueryParameters from "./rootFindingQueryParameters.js";
 
-/** Root Finding's Simulation tab contains expression syntax help. */
 export class RootFindingPreferencesModel {
-  // biome-ignore lint/complexity/noUselessConstructor: tandem reserved for future preference Properties
-  public constructor(_tandem?: Tandem) {
-    // The expression syntax help has no editable settings.
+  /** Whether each screen asks "Will it find the root?" before the first step. */
+  public readonly predictFirstProperty: BooleanProperty;
+
+  public constructor(tandem?: Tandem) {
+    this.predictFirstProperty = new BooleanProperty(
+      rootFindingQueryParameters.predictFirst,
+      tandem ? { tandem: tandem.createTandem("predictFirstProperty") } : undefined,
+    );
+  }
+
+  public reset(): void {
+    this.predictFirstProperty.reset();
   }
 }
 
