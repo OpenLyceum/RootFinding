@@ -15,8 +15,9 @@ their own expressions.
 **Predict, then reveal:** before taking the first step on a problem, each screen asks **"Will it
 find the root?"** (`finds` vs `fails`), occupying the Step / Run / Restart row until the student
 commits. Answering reveals the playback controls and displays the verdict in the status line
-(judged against a full dry run of the method at the current tolerance); selecting a new preset or
-making the first custom input edit asks again.
+(judged against a full dry run of the method at the current tolerance). Selecting a preset or
+applying a different problem asks again. Moving a handle or changing the tolerance asks again only
+at the start of a run, and only if the outcome changed; a run in progress is never interrupted.
 
 ## Bracketing methods
 
@@ -74,8 +75,14 @@ stress cases:
   tighter tolerance.
 - **Convergence:** An exact zero (\(f(x) = 0\), and \(g(x) = x\) for Fixed-Point) stops
   immediately with status `exact`. Approximate convergence (`converged`) requires
-  \(|f(x)| \le \varepsilon\) and a bracket width or step change \(|x_n - x_{n-1}| \le \varepsilon\)
-  (with Fixed-Point also requiring \(|g(x) - x| \le \varepsilon\)).
+  \(|f(x)| \le \varepsilon\) and a small enough change: the bracket width for Bisection and Brent,
+  or the step \(|x_n - x_{n-1}| \le \varepsilon\) for the open methods. False Position also uses
+  the step, because one endpoint of its bracket usually stays put and the width never shrinks to
+  zero. Fixed-Point also requires \(|g(x) - x| \le \varepsilon\).
+- **Limit of double precision:** When \(f\) is steep, rounding can keep \(|f(x)|\) above
+  \(\varepsilon\) at the closest representable estimate. If the estimate can no longer improve and
+  \(f\) changes sign around it while shrinking toward it, the run stops as `precision`, which counts
+  as finding the root. A pole or a jump does not pass this test.
 - **Other stop conditions:** Runs stop after 100 iterations (`limit`), or earlier on an
   invalid starting bracket (`invalidBracket`), non-finite evaluation (`undefined`),
   zero tangent/secant slope (`zeroSlope`), repeated estimate (`stagnation`), detected
@@ -84,6 +91,8 @@ stress cases:
 - **Convergence order and error plot:** The history table estimates the empirical order of
   convergence from three successive step or bracket sizes,
   \(p \approx \frac{\log(s_j / s_{j-1})}{\log(s_{j-1} / s_{j-2})}\).
+  Bisection uses the bracket width; False Position uses the step, which gives the expected
+  \(p \approx 1\). Brent’s Method shows “—”, because it mixes methods and has no steady order.
   Toggling **Error plot** replaces the table with \(\log_{10}|f(x_k)|\) versus iteration
   \(k\) alongside a dashed horizontal line at the selected tolerance.
 - **Interactive exploration:** Starting values can be dragged directly along the graph's
@@ -98,6 +107,7 @@ stress cases:
 - A sign change across \([a, b]\) guarantees a root only when \(f\) is continuous on the
   interval; discontinuities can still satisfy the endpoint sign test.
 - Expressions are bounded to 160 characters and starting values to \(|x| \le 10^6\).
+- `log` and `ln` both mean the natural logarithm. Decimals are written with a point.
 
 ## References
 

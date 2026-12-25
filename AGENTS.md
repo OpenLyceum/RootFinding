@@ -12,11 +12,11 @@ Root Finding (`root-finding`) has one screen per method: Bisection, Newton, Fals
   - for Newton: a repeated root, a 2-cycle, atan x overshooting, and a start where f′ ≈ 0
   - for Fixed-Point: a neutral map with |g′| = 1, and a repelling one with |g′| > 1
 - **Newton's f′:** the student may type f′ or leave it blank for a numerical derivative. A typed f′ that disagrees with f's slope near x₀ is flagged in the setup note but still used, so a wrong derivative can be studied.
-- **Status:** a 2-cycle reports `cycle`. A repeated estimate reports `stagnation`. Fixed-Point shows |g′(xₙ)| in the status line.
+- **Status:** a 2-cycle reports `cycle`. A repeated estimate reports `stagnation`, unless it is a root found to rounding error, which reports `precision` and counts as found. False Position converges on the movement of the estimate, not the bracket width. Fixed-Point shows |g′(xₙ)| in the status line.
 - **Playback:** Step, Run and Restart, plus a Slow/Normal/Fast speed row (⅓×, 1×, 3× the Run pace). Restart and Apply keep the chosen speed; Reset All restores it.
 - **Tolerance:** 10⁻³, 10⁻⁶ (default) or 10⁻¹⁰, chosen beside Apply. Changing it replays the run to the same step under the new tolerance, so a converged run can continue to a tighter one. The error plot's dashed line follows it. `RootSolver` takes it as a constructor argument (default `TOLERANCE`).
 - **Trail:** with the Trail checkbox (on by default), earlier estimates are ticked and numbered on the x-axis (newest numbers win when crowded).
-- **History:** the table's Order column estimates p from three successive step sizes. "Error plot" swaps the table for log₁₀|f(xₖ)| against k, with the tolerance drawn as a dashed line.
+- **History:** the table's Order column estimates p from three successive step sizes (movement for False Position, “—” for Brent). "Error plot" swaps the table for log₁₀|f(xₖ)| against k, with the tolerance drawn as a dashed line.
 
 ## Key files
 
@@ -30,7 +30,7 @@ Root Finding (`root-finding`) has one screen per method: Bisection, Newton, Fals
 
 ## Predict, then reveal
 
-Each screen asks "Will it find the root?" before the first step. The question takes the Step/Run/Restart row until it is answered, and the verdict shows in the status line. The answer comes from a dry run of a fresh solver (`model.outcome`). A new example, or the first edit that makes it custom, asks again.
+Each screen asks "Will it find the root?" before the first step. The question takes the Step/Run/Restart row until it is answered, and the verdict shows in the status line. The answer comes from a dry run of a fresh solver (`model.outcome`). A new example, or applying a different problem, asks again; the answer buttons are disabled while edits are pending. A handle move, tolerance change or Restart asks again only at step 0 and only if the outcome no longer matches the verdict.
 
 The `predictFirst` query parameter / Preferences → Simulation checkbox (default on) skips the question for demonstrations; `tolerance` sets the starting (and Reset All) tolerance. Both are documented in `src/preferences/rootFindingQueryParameters.ts` and [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
@@ -42,7 +42,7 @@ None. This sim follows the template, the compliance audit and the skill probes w
 
 ## Testing
 
-`tests/common/model/solver.test.ts` and `playback.test.ts` cover all six methods, tolerances and replay; `tests/outcome-prediction.test.ts` and `tests/prediction.test.ts` cover outcome predictions; `tests/browser/root-finding.spec.ts` covers browser and keyboard flows; `tests/memory-leak.test.ts` covers disposal. Details in [`doc/implementation-notes.md`](doc/implementation-notes.md).
+`tests/common/model/solver.test.ts` and `playback.test.ts` cover all six methods, tolerances and replay; `tests/outcome-prediction.test.ts` and `tests/prediction.test.ts` cover outcome predictions; `tests/common/model/convergence.test.ts` covers False Position convergence, the precision limit and the Order column; `tests/browser/root-finding.spec.ts` covers browser and keyboard flows; `tests/memory-leak.test.ts` covers disposal. Details in [`doc/implementation-notes.md`](doc/implementation-notes.md).
 
 ## Accessibility
 
