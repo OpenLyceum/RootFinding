@@ -46,6 +46,7 @@ describe("compiled arithmetic", () => {
   it("respects arithmetic precedence, unary signs, and right-associative exponentiation", () => {
     expect(compileExpression("-x^2 + 2^3^2 - 4/2 + 2^-2")?.(3)).toBe(501.25);
     expect(compileExpression("cos(pi) + cbrt(8) + log(e) + 2.5e-1")?.(0)).toBe(2.25);
+    expect(compileExpression("ln(x) - log(x)")?.(7)).toBe(0);
   });
 
   it.each(["x; 8", "x.foo", "globalThis", "x(2)", "Math.sin(x)", "2x", "(x", "sin()", "1e500", "x".repeat(161)])(
@@ -60,7 +61,7 @@ describe("numerical methods", () => {
   it.each(methods)("solves the default cubic with %s", (method) => {
     const solver = setup(method);
     const rows = run(solver);
-    expect(["exact", "converged"]).toContain(solver.status);
+    expect(solver.status).toBe("converged");
     expect(rows.at(-1)?.estimate.x).toBeCloseTo(1.5213797068, 6);
     expect(Math.abs(rows.at(-1)?.estimate.y ?? Infinity)).toBeLessThanOrEqual(TOLERANCE);
     if (isBracketed(method)) {

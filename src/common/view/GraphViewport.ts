@@ -111,6 +111,8 @@ export class GraphViewport {
   // While a starting value is dragged the camera stays put, so the handle
   // follows the pointer instead of the view chasing the handle.
   private held = false;
+  // While a starting value is moved from the keyboard, the camera follows the starting values.
+  private framingStarts = false;
 
   public constructor(model: RootFindingModel) {
     this.model = model;
@@ -130,7 +132,9 @@ export class GraphViewport {
   }
 
   private fit(): void {
-    this.publish(automaticBounds(this.model.method, this.model.runProperty.value));
+    const run = this.model.runProperty.value;
+    const shown = this.framingStarts ? { ...run, history: [], bracket: null } : run;
+    this.publish(automaticBounds(this.model.method, shown));
   }
 
   private publish(bounds: GraphBounds): void {
@@ -158,6 +162,20 @@ export class GraphViewport {
     }
   }
 
+  /**
+   * With auto zoom on, frame the starting values instead of the latest step. The keyboard step
+   * scales with the visible span, so without this a zoomed-in run would leave a handle stuck.
+   */
+  public frameStarts(framed: boolean): void {
+    if (framed === this.framingStarts) {
+      return;
+    }
+    this.framingStarts = framed;
+    if (this.autoProperty.value && !this.held) {
+      this.fit();
+    }
+  }
+
   public edit(field: AxisField, value: string): void {
     this.autoProperty.value = false;
     this.draftProperty.value = { ...this.draftProperty.value, [field]: value.replaceAll("−", "-") };
@@ -176,6 +194,7 @@ export class GraphViewport {
   }
 
   public reset(): void {
+    this.framingStarts = false;
     this.autoProperty.value = true;
     this.fit();
   }

@@ -1,4 +1,4 @@
-import { BooleanProperty, Property } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
 import type { TModel } from "scenerystack/joist";
 import { TimeSpeed } from "scenerystack/scenery-phet";
 import { SECONDS_PER_STEP, TOLERANCE, TOLERANCES } from "../../RootFindingConstants.js";
@@ -13,13 +13,17 @@ import {
   presetInputs,
   validateInputs,
 } from "./problems.js";
-import { type Iteration, RootSolver, type Status } from "./solver.js";
+import { foundRoot, type Iteration, RootSolver, type Status } from "./solver.js";
 
 /** Whether a run from the current start ends on a root; the student predicts one before stepping. */
 export const outcomes = ["finds", "fails"] as const;
 export type Outcome = (typeof outcomes)[number];
 
 type Run = { problem: Problem; history: readonly Iteration[]; status: Status; bracket: RootSolver["bracket"] };
+
+function sameInputs(a: Inputs, b: Inputs): boolean {
+  return a.function === b.function && a.auxiliary === b.auxiliary && a.first === b.first && a.second === b.second;
+}
 
 export class RootFindingModel implements TModel {
   public readonly timer = new TimeModel({
@@ -40,9 +44,12 @@ export class RootFindingModel implements TModel {
   public readonly invalidFieldProperty = new Property<Field | null>(null);
   /**
    * Before the first step: will this method find the root from here? Step and Run open once the
-   * student commits. A new example, or the first edit that makes it custom, asks again.
+   * student commits. Applying a different problem asks again. So does a new outcome (after a handle
+   * move or a tolerance change), but only at the start of a run, before any step shows the answer.
    */
   public readonly prediction: Prediction<Outcome>;
+  /** True while the fields hold edits that Apply has not taken up; a prediction waits for it. */
+  public readonly editsPendingProperty: TReadOnlyProperty<boolean>;
   private solver: RootSolver;
   private nextStepTime = SECONDS_PER_STEP;
 
@@ -72,7 +79,11 @@ export class RootFindingModel implements TModel {
     this.toleranceProperty.lazyLink(() => {
       this.replay(this.runProperty.value.problem, this.stepsTaken());
     });
-    this.prediction = new Prediction(() => this.outcome, [this.presetProperty]);
+    this.prediction = new Prediction(() => this.outcome);
+    this.editsPendingProperty = new DerivedProperty(
+      [this.inputsProperty, this.appliedInputsProperty],
+      (draft, applied) => !sameInputs(draft, applied),
+    );
   }
 
   /** Runs a fresh solver on the current problem to its end: does it converge on a root? */
@@ -81,7 +92,22 @@ export class RootFindingModel implements TModel {
     while (solver.advance()) {
       // Each step changes the solver's status; ITERATION_LIMIT bounds the loop.
     }
-    return solver.status === "converged" || solver.status === "exact" ? "finds" : "fails";
+    return foundRoot(solver.status) ? "finds" : "fails";
+  }
+
+  /** Commits the student's prediction, unless unapplied edits leave the problem in question unclear. */
+  public predict(outcome: Outcome): void {
+    if (!this.editsPendingProperty.value) {
+      this.prediction.commit(outcome);
+    }
+  }
+
+  /** At the start of a run, asks again if the verdict no longer describes the run. */
+  private rearmIfStale(): void {
+    const { answeredAs } = this.prediction;
+    if (answeredAs !== null && this.stepsTaken() === 0 && answeredAs !== this.outcome) {
+      this.prediction.reset();
+    }
   }
 
   private snapshot(
@@ -92,6 +118,7 @@ export class RootFindingModel implements TModel {
   }
 
   private loadPreset(preset: Preset): void {
+    this.prediction.reset();
     this.inputsProperty.value = presetInputs(this.method, preset);
     this.apply();
   }
@@ -112,6 +139,9 @@ export class RootFindingModel implements TModel {
       return false;
     }
     this.invalidFieldProperty.value = null;
+    if (!sameInputs(inputs, this.appliedInputsProperty.value)) {
+      this.prediction.reset();
+    }
     this.appliedInputsProperty.value = inputs;
     this.start(result.problem);
     return true;
@@ -121,6 +151,7 @@ export class RootFindingModel implements TModel {
     this.stopClock();
     this.solver = new RootSolver(this.method, problem, this.toleranceProperty.value);
     this.runProperty.value = this.snapshot(problem);
+    this.rearmIfStale();
   }
 
   /**
@@ -139,7 +170,9 @@ export class RootFindingModel implements TModel {
     this.presetProperty.value = "custom";
     this.inputsProperty.value = { ...this.inputsProperty.value, [field]: text };
     this.appliedInputsProperty.value = applied;
-    this.invalidFieldProperty.value = null;
+    if (this.invalidFieldProperty.value === field) {
+      this.invalidFieldProperty.value = null;
+    }
     this.replay(result.problem, steps);
   }
 
@@ -160,6 +193,7 @@ export class RootFindingModel implements TModel {
       history.push(iteration);
     }
     this.runProperty.value = this.snapshot(problem, history);
+    this.rearmIfStale();
   }
 
   /** Pauses and rewinds the clock but keeps the chosen speed. */
@@ -212,6 +246,7 @@ export class RootFindingModel implements TModel {
 
   public dispose(): void {
     this.prediction.dispose();
+    this.editsPendingProperty.dispose();
     this.showTrailProperty.dispose();
     this.toleranceProperty.dispose();
     this.invalidFieldProperty.dispose();

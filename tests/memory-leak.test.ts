@@ -23,6 +23,7 @@ describeDisposalLeaks([
         move: () => undefined,
         format: (x) => `${x}`,
         hold: () => undefined,
+        frame: () => undefined,
       }),
     keepAlive: () => [startValueName],
   },

@@ -3,6 +3,7 @@ import { type Bounds2, roundSymmetric, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Circle, DragListener, KeyboardDragListener, Node, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
+import { Utterance } from "scenerystack/utterance-queue";
 import Colors from "../../RootFindingColors.js";
 import type { GraphBounds } from "./GraphViewport.js";
 
@@ -18,6 +19,8 @@ type StartHandleOptions = {
   move: (x: number) => void;
   format: (x: number) => string;
   hold: (held: boolean) => void;
+  /** Bring the starting values into view while the handle is moved from the keyboard. */
+  frame: (framed: boolean) => void;
 };
 
 /** Smallest drag increment at the current zoom level. */
@@ -107,7 +110,15 @@ export class StartHandle extends Node {
         options.hold(false);
       },
     });
+    // The handle has no native value for a screen reader to report, so speak it on focus and on each move.
+    const valueUtterance = new Utterance();
+    const announceValue = () => {
+      valueUtterance.alert = this.readout.string;
+      this.addAccessibleObjectResponse(valueUtterance, "queue");
+    };
     const moveByKeyboard = (steps: number) => {
+      // Framing may move the camera, which re-places this handle and resets the step size.
+      options.frame(true);
       if (!this.graphBounds) {
         return;
       }
@@ -118,6 +129,7 @@ export class StartHandle extends Node {
       const next = Math.max(Math.min(low, current), Math.min(Math.max(high, current), candidate));
       if (next !== current) {
         options.move(next);
+        announceValue();
       }
     };
     this.keyboardDragging = new KeyboardDragListener({
@@ -135,6 +147,7 @@ export class StartHandle extends Node {
     });
     this.addInputListener(this.dragging);
     this.addInputListener(this.keyboardDragging);
+    this.addInputListener({ focus: announceValue, blur: () => options.frame(false) });
     this.dragging.isHighlightedProperty.link((show) => {
       halo.opacity = show ? 0.45 : 0.25;
       this.readout.visible = show;

@@ -65,7 +65,7 @@ test("keyboard edits apply without losing invalid-input context or screen state"
   await expect(article.getByText(/Converged within tolerance.*Tangent intercept/)).toBeAttached();
 
   await page.getByRole("button", { name: "Reset All", exact: true }).press("Enter");
-  await expect(article.getByText(/Ready to iterate/)).toBeAttached();
+  await expect(article.getByText(/Current function.*Ready to iterate/)).toBeAttached();
   expect(errors).toEqual([]);
 });
 
@@ -218,3 +218,113 @@ test("both graph handles are in the tab order and move the applied bracket horiz
   expect(Number(await secondField.inputValue())).toBeGreaterThan(initialSecond);
   await expect(secondHandle).toBeFocused();
 });
+
+/** Records everything sent to the live regions, which screen readers speak. */
+async function recordAnnouncements(page: Page): Promise<() => Promise<string>> {
+  await page.evaluate(() => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    for (const region of document.querySelectorAll("[aria-live]")) {
+      new MutationObserver(() => {
+        if (region.textContent) {
+          heard.push(region.textContent);
+        }
+      }).observe(region, { childList: true, characterData: true, subtree: true });
+    }
+  });
+  return () => page.evaluate(() => (window as unknown as { heard: string[] }).heard.join(" | "));
+}
+
+test("the verdict, the end of a run and input errors are announced", async ({ page }) => {
+  await page.goto("/?ea&initialScreen=2");
+  const article = page.getByRole("article");
+  const step = article.getByRole("button", { name: "Step", exact: true });
+  await expect(article.getByRole("button", { name: "Finds it" })).toBeAttached();
+  const heard = await recordAnnouncements(page);
+
+  await article.getByRole("button", { name: "Finds it" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(step).toBeFocused();
+  await expect.poll(heard).toContain("Right. This run converges on a root.");
+  await expect(article.getByText(/Current function.*Right\. This run converges/)).toBeAttached();
+
+  while (await step.isEnabled()) {
+    await step.press("Enter");
+  }
+  await expect.poll(heard).toMatch(/Step \d+: Tangent intercept[^|]*Converged within tolerance/);
+  await expect(article.getByText(/Result\. Stop at x ≈ 1\.52137/)).toBeAttached();
+
+  const start = article.getByRole("textbox", { name: "Starting guess x₀" });
+  await start.fill("1,5");
+  await start.press("Enter");
+  await expect.poll(heard).toContain("Enter a number (1.5, not 1,5)");
+});
+
+test("a handle stays usable from the keyboard after many steps", async ({ page }) => {
+  await page.goto("/?ea");
+  const article = page.getByRole("article");
+  const step = article.getByRole("button", { name: "Step", exact: true });
+  const field = article.getByRole("textbox", { name: "Left endpoint a", exact: true });
+  await predict(article);
+  for (let i = 0; i < 15; i++) {
+    await step.press("Enter");
+  }
+  const heard = await recordAnnouncements(page);
+  await article.getByRole("application", { name: "Left endpoint a", exact: true }).focus();
+  await page.keyboard.press("ArrowLeft");
+  expect(Number(await field.inputValue())).toBeLessThan(0.99);
+  await expect.poll(heard).toMatch(/a = 0\.9/);
+  // The replayed run stays in view, without a new question.
+  await expect(step).toBeAttached();
+  await expect(article.getByRole("button", { name: "Finds it" })).toBeHidden();
+  await expect(article.getByText(/Step 15, Estimate/)).toBeAttached();
+});
+
+test("a pointer drag moves the starting value", async ({ page }) => {
+  // At this size (with the 40 px navigation bar) one layout unit is one pixel.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/?ea");
+  const field = page.getByRole("textbox", { name: "Left endpoint a", exact: true });
+  await expect(field).toHaveValue("1");
+  const minX = Number(await page.getByRole("textbox", { name: "x minimum" }).inputValue());
+  const maxX = Number(await page.getByRole("textbox", { name: "x maximum" }).inputValue());
+  // The plot spans x = 78 to 630 px (margin and graph insets from RootFindingConstants). It starts
+  // 107 px down, is 241 px tall, and the first view is centered on the x-axis.
+  const x = 78 + ((1 - minX) / (maxX - minX)) * 552;
+  const y = 107 + 241 / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 60, y, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => Number(await field.inputValue())).toBeLessThan(0.95);
+});
+
+test("applying a different problem asks for a new prediction", async ({ page }) => {
+  await page.goto("/?ea&initialScreen=2");
+  const article = page.getByRole("article");
+  const finds = article.getByRole("button", { name: "Finds it" });
+  await predict(article);
+  await article.getByRole("textbox", { name: "Function f(x)" }).fill("atan(x)");
+  await article.getByRole("textbox", { name: "Derivative f′(x)" }).fill("1/(1+x^2)");
+  await expect(finds).toBeHidden();
+  await article.getByRole("button", { name: "Apply", exact: true }).press("Enter");
+  await expect(finds).toBeEnabled();
+  await finds.press("Enter");
+  await expect(article.getByText(/Not quite\. This run stops without converging/).first()).toBeAttached();
+});
+
+for (const [locale, question, applyAxes, right] of [
+  ["fr", "La trouve", "Appliquer les axes", "Correct."],
+  ["es", "La encuentra", "Aplicar ejes", "Correcto."],
+] as const) {
+  test(`runs in ${locale} and in projector mode`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto(`/?ea&locale=${locale}&colorProfile=projector`);
+    const article = page.getByRole("article");
+    await article.getByRole("button", { name: question, exact: true }).press("Enter");
+    await expect(article.getByText(new RegExp(`${right} `)).first()).toBeAttached();
+    await expect(article.getByRole("button", { name: applyAxes, exact: true })).toBeAttached();
+    expect(errors).toEqual([]);
+  });
+}

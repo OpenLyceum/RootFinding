@@ -55,6 +55,15 @@ export const TOLERANCES: readonly number[] = [1e-3, 1e-6, 1e-10];
 /** Maximum automatic iterations before the solver reports a limit. */
 export const ITERATION_LIMIT = 100;
 
+/** Relative movement (in units of double-precision rounding) that counts as no movement at all. */
+export const ROUNDING_STEPS = 4;
+
+/** Distance (same units) at which f is sampled to tell a root found to rounding error from a pole or jump. */
+export const ROOT_PROBE_STEPS = 1e6;
+
+/** f must grow by at least this factor between the estimate and the probes for the estimate to count as a root. */
+export const ROOT_PROBE_GROWTH = 10;
+
 /** Relative spacing for the first finite-difference stencil. */
 export const DERIVATIVE_STEP = 1e-6;
 
@@ -84,5 +93,8 @@ RootFindingNamespace.register("RootFindingConstants", {
   TOLERANCE,
   TOLERANCES,
   ITERATION_LIMIT,
+  ROUNDING_STEPS,
+  ROOT_PROBE_STEPS,
+  ROOT_PROBE_GROWTH,
   SECONDS_PER_STEP,
 });

@@ -1,5 +1,5 @@
 import { Multilink } from "scenerystack/axon";
-import { Bounds2, toFixed } from "scenerystack/dot";
+import { Bounds2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Node, Path, Rectangle, Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
@@ -17,19 +17,12 @@ import type { Problem } from "../model/problems.js";
 import { isBracketed, usesAuxiliary } from "../model/problems.js";
 import type { RootFindingModel } from "../model/RootFindingModel.js";
 import type { GraphBounds, GraphViewport } from "./GraphViewport.js";
+import { axisLabels, formatNumber } from "./numberFormat.js";
 import { StartHandle } from "./StartHandle.js";
 import { StepGraphOverlay } from "./StepGraphOverlay.js";
 
 const plot = new Bounds2(GRAPH_INSET_LEFT, GRAPH_PAD, GRAPH_WIDTH - GRAPH_PAD, GRAPH_HEIGHT - GRAPH_INSET_BOTTOM);
 const TICKS = 5;
-
-// Display both small residuals and large divergent estimates without rounding them to zero.
-export function formatNumber(value: number): string {
-  const magnitude = Math.abs(value);
-  return magnitude >= 1e5 || (magnitude > 0 && magnitude < 1e-4)
-    ? value.toExponential(3)
-    : String(Number(toFixed(value, 7)));
-}
 
 function sampleCurve(
   functionToPlot: Problem["auxiliary"],
@@ -62,11 +55,6 @@ function limitProjected(fraction: number): number {
   return Math.max(-30, Math.min(31, fraction));
 }
 
-function formatTick(value: number, spacing: number): string {
-  const digits = Math.ceil(Math.log10(Math.max(Math.abs(value), spacing) / spacing)) + 3;
-  return String(Number(value.toPrecision(Math.min(17, digits))));
-}
-
 export function createIterationGraph(model: RootFindingModel, viewport: GraphViewport): Node {
   const fixed = model.method === "fixedPoint";
   const fill = new Rectangle(0, 0, GRAPH_WIDTH, GRAPH_HEIGHT, {
@@ -88,28 +76,28 @@ export function createIterationGraph(model: RootFindingModel, viewport: GraphVie
         maxWidth: GRAPH_INSET_LEFT - GRAPH_PAD,
       }),
   );
+  const createNote = () =>
+    new Text("", { font: new PhetFont(12), fill: Colors.mutedColorProperty, maxWidth: GRAPH_WIDTH / 2 });
+  const xNote = createNote();
+  const yNote = createNote();
+  const xName = new Text("x", {
+    right: GRAPH_WIDTH - 8,
+    top: GRAPH_HEIGHT - 16,
+    font: new PhetFont(13),
+    fill: Colors.textColorProperty,
+  });
+  const yName = new Text(fixed ? "g(x)     ·     y = x" : "f(x)", {
+    left: GRAPH_INSET_LEFT,
+    top: 2,
+    font: new PhetFont(13),
+    fill: Colors.functionCurveColorProperty,
+  });
   const plotLayer = new Node({
     clipArea: Shape.bounds(plot),
     children: [overlay.regionLayer, grid, axes, reference, curve, overlay.constructionLayer],
   });
   const graph = new Node({
-    children: [
-      fill,
-      plotLayer,
-      ...ticks,
-      new Text("x", {
-        right: GRAPH_WIDTH - 8,
-        top: GRAPH_HEIGHT - 16,
-        font: new PhetFont(13),
-        fill: Colors.textColorProperty,
-      }),
-      new Text(fixed ? "g(x)     ·     y = x" : "f(x)", {
-        left: GRAPH_INSET_LEFT,
-        top: 2,
-        font: new PhetFont(13),
-        fill: Colors.functionCurveColorProperty,
-      }),
-    ],
+    children: [fill, plotLayer, ...ticks, xName, yName, xNote, yNote],
   });
   // Drag the starting values straight on the graph. With two seeds, the
   // handles keep their order so a bracket never turns inside out.
@@ -125,6 +113,7 @@ export function createIterationGraph(model: RootFindingModel, viewport: GraphVie
         accessibleName: field === "first" ? firstName : secondName,
         format: formatNumber,
         hold: (held) => viewport.hold(held),
+        frame: (framed) => viewport.frameStarts(framed),
         move: (x) => model.moveStart(field, x),
         limits: () => {
           const { first, second } = model.runProperty.value.problem;
@@ -146,9 +135,17 @@ export function createIterationGraph(model: RootFindingModel, viewport: GraphVie
     const ySpan = maxY - minY;
     const xView = (x: number) => plot.left + ((x - minX) / xSpan) * plot.width;
     const yView = (y: number) => plot.bottom - ((y - minY) / ySpan) * plot.height;
+    const fractions = Array.from({ length: TICKS }, (_, i) => i / (TICKS - 1));
+    const xLabels = axisLabels(fractions.map((fraction) => minX + fraction * xSpan));
+    const yLabels = axisLabels(fractions.map((fraction) => maxY - fraction * ySpan));
+    xNote.string = xLabels.note;
+    xNote.right = xName.left - 10;
+    xNote.bottom = xName.bottom;
+    yNote.string = yLabels.note;
+    yNote.left = yName.right + 14;
+    yNote.bottom = yName.bottom;
     const gridShape = new Shape();
-    for (let i = 0; i < TICKS; i++) {
-      const fraction = i / (TICKS - 1);
+    for (const [i, fraction] of fractions.entries()) {
       const x = minX + fraction * xSpan;
       const y = maxY - fraction * ySpan;
       const xPixel = xView(x);
@@ -158,10 +155,10 @@ export function createIterationGraph(model: RootFindingModel, viewport: GraphVie
       const xTick = ticks[i];
       const yTick = ticks[i + TICKS];
       if (xTick && yTick) {
-        xTick.string = formatTick(x, xSpan / (TICKS - 1));
+        xTick.string = xLabels.labels[i] ?? "";
         xTick.centerX = Math.min(GRAPH_WIDTH - xTick.width / 2 - 4, xPixel);
         xTick.top = plot.bottom + 6;
-        yTick.string = formatTick(y, ySpan / (TICKS - 1));
+        yTick.string = yLabels.labels[i] ?? "";
         yTick.right = plot.left - 6;
         yTick.centerY = yPixel;
       }

@@ -20,17 +20,10 @@ import {
   SETUP_WIDTH,
   TOLERANCES,
 } from "../../RootFindingConstants.js";
-import {
-  type Field,
-  isBracketed,
-  type Method,
-  numericalDerivative,
-  type Preset,
-  presetsFor,
-  usesAuxiliary,
-} from "../model/problems.js";
-import { outcomes, type RootFindingModel } from "../model/RootFindingModel.js";
-import type { Iteration } from "../model/solver.js";
+import { convergenceOrder } from "../model/convergenceOrder.js";
+import { type Field, isBracketed, type Method, type Preset, presetsFor, usesAuxiliary } from "../model/problems.js";
+import { type Outcome, outcomes, type RootFindingModel } from "../model/RootFindingModel.js";
+import { foundRoot, type Iteration } from "../model/solver.js";
 import {
   FLAT_PANEL_PUSH_BUTTON_OPTIONS,
   FLAT_RESET_ALL_BUTTON_OPTIONS,
@@ -38,9 +31,14 @@ import {
 } from "../RootFindingButtonOptions.js";
 import { RootFindingPanel } from "../RootFindingPanel.js";
 import { type AxisField, GraphViewport } from "./GraphViewport.js";
-import { createIterationGraph, formatNumber } from "./IterationGraph.js";
+import { createIterationGraph } from "./IterationGraph.js";
+import { estimateDecimals, formatNumber, powerOfTen } from "./numberFormat.js";
 import { RootFindingScreenSummaryContent } from "./RootFindingScreenSummaryContent.js";
+import { createFeedbackProperty, mapSlopeText } from "./runText.js";
 import { createStepExplanation } from "./StepExplanation.js";
+
+/** Most decimals the estimate column shows without shrinking the text noticeably. */
+const TABLE_DECIMALS = 11;
 
 type Label = TReadOnlyProperty<string>;
 const strings = () => StringManager.getInstance().getSolverStrings();
@@ -59,7 +57,13 @@ function button(
   width: number,
   primary = false,
   accessibleContextResponse?: Label,
+  wrap = false,
 ): RectangularPushButton {
+  const text = {
+    font: new PhetFont({ size: 14, weight: "bold" }),
+    fill: Colors.controlSurfaceTextColorProperty,
+    maxWidth: width - 12,
+  };
   return new RectangularPushButton({
     ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
     baseColor: primary ? Colors.actionColorProperty : Colors.controlSurfaceColorProperty,
@@ -69,11 +73,9 @@ function button(
     minHeight: 32,
     xMargin: 9,
     yMargin: 5,
-    content: new Text(name, {
-      font: new PhetFont({ size: 14, weight: "bold" }),
-      fill: Colors.controlSurfaceTextColorProperty,
-      maxWidth: width - 12,
-    }),
+    content: wrap
+      ? new RichText(name, { ...text, lineWrap: width - 12, align: "center", accessibleParagraph: null })
+      : new Text(name, text),
     listener,
   });
 }
@@ -94,26 +96,6 @@ function checkbox(
     checkboxColorBackground: Colors.controlSurfaceColorProperty,
     touchAreaYDilation: 5,
   });
-}
-
-const SUPERSCRIPTS: Record<string, string> = {
-  "-": "⁻",
-  "0": "⁰",
-  "1": "¹",
-  "2": "²",
-  "3": "³",
-  "4": "⁴",
-  "5": "⁵",
-  "6": "⁶",
-  "7": "⁷",
-  "8": "⁸",
-  "9": "⁹",
-};
-
-/** 1e-6 as "10⁻⁶". */
-function powerOfTen(value: number): string {
-  const exponent = String(roundSymmetric(Math.log10(value)));
-  return `10${[...exponent].map((character) => SUPERSCRIPTS[character] ?? character).join("")}`;
 }
 
 function textEntry(
@@ -189,7 +171,7 @@ function textEntry(
   return new VBox({ align: "left", spacing: 4, children: [label(name, 14, width), input], pdomOrder: [input] });
 }
 
-function expressionField(model: RootFindingModel, field: Field, name: Label, width: number): Node {
+function expressionField(model: RootFindingModel, field: Field, name: Label, width: number, apply: () => void): Node {
   return textEntry(
     name,
     strings().editHelpStringProperty,
@@ -200,7 +182,7 @@ function expressionField(model: RootFindingModel, field: Field, name: Label, wid
       height: FIELD_HEIGHT,
       numeric: field === "first" || field === "second",
       edit: (value) => model.edit(field, value),
-      apply: () => model.apply(),
+      apply,
     },
   );
 }
@@ -208,6 +190,12 @@ function expressionField(model: RootFindingModel, field: Field, name: Label, wid
 function axisControls(model: RootFindingModel, viewport: GraphViewport): Node {
   const s = strings();
   const fields: readonly AxisField[] = ["minX", "maxX", "minY", "maxY"];
+  const applyAxes = () => {
+    viewport.apply();
+    if (viewport.invalidAxisProperty.value) {
+      announcement.addAccessibleContextResponse(messageProperty.value);
+    }
+  };
   const entries = fields.map((field) =>
     textEntry(
       s[`${field}StringProperty`],
@@ -222,7 +210,7 @@ function axisControls(model: RootFindingModel, viewport: GraphViewport): Node {
         height: AXIS_FIELD_HEIGHT,
         numeric: true,
         edit: (value) => viewport.edit(field, value),
-        apply: () => viewport.apply(),
+        apply: applyAxes,
       },
     ),
   );
@@ -232,7 +220,7 @@ function axisControls(model: RootFindingModel, viewport: GraphViewport): Node {
     checked: a11yResponses.trailShownStringProperty,
     unchecked: a11yResponses.trailHiddenStringProperty,
   });
-  const apply = button(s.applyAxesStringProperty, () => viewport.apply(), 97);
+  const apply = button(s.applyAxesStringProperty, applyAxes, 97, false, undefined, true);
   const messageProperty = new DerivedProperty(
     [
       viewport.autoProperty,
@@ -290,12 +278,18 @@ function setupPanel(model: RootFindingModel, menuLayer: Node): Node {
   );
   const showTwo = !usesAuxiliary(model.method);
   const halfWidth = (SETUP_WIDTH - 10) / 2;
-  const functionField = expressionField(model, "function", s.functionStringProperty, SETUP_WIDTH);
+  const applySetup = () => {
+    if (!model.apply()) {
+      liveMessage.addAccessibleContextResponse(messageProperty.value);
+    }
+  };
+  const functionField = expressionField(model, "function", s.functionStringProperty, SETUP_WIDTH, applySetup);
   const startField = expressionField(
     model,
     "first",
     isBracketed(model.method) ? s.leftStringProperty : s.startStringProperty,
     showTwo ? halfWidth : SETUP_WIDTH,
+    applySetup,
   );
   const startingValues = showTwo
     ? new HBox({
@@ -307,6 +301,7 @@ function setupPanel(model: RootFindingModel, menuLayer: Node): Node {
             "second",
             isBracketed(model.method) ? s.rightStringProperty : s.secondStringProperty,
             halfWidth,
+            applySetup,
           ),
         ],
       })
@@ -319,6 +314,7 @@ function setupPanel(model: RootFindingModel, menuLayer: Node): Node {
           "auxiliary",
           model.method === "newton" ? s.derivativeStringProperty : s.mapStringProperty,
           SETUP_WIDTH,
+          applySetup,
         ),
         startingValues,
       ]
@@ -361,7 +357,7 @@ function setupPanel(model: RootFindingModel, menuLayer: Node): Node {
   Multilink.multilink([model.invalidFieldProperty, derivativeStateProperty], (field, derivative) => {
     note.fill = field || derivative === "mismatch" ? Colors.errorColorProperty : Colors.mutedColorProperty;
   });
-  const apply = button(s.applyStringProperty, () => model.apply(), 100, true);
+  const apply = button(s.applyStringProperty, applySetup, 100, true);
   // Takes effect at once: the run is replayed to the same step under the new tolerance.
   const tolerance = new ComboBox(
     model.toleranceProperty,
@@ -386,20 +382,6 @@ function setupPanel(model: RootFindingModel, menuLayer: Node): Node {
       pdomOrder: [choose, ...fields, apply, tolerance, liveMessage],
     }),
   );
-}
-
-/**
- * Estimated order of convergence at row j from three successive step sizes:
- * p ≈ log(sⱼ / sⱼ₋₁) / log(sⱼ₋₁ / sⱼ₋₂). Bisection gives 1, the secant ≈ 1.6, Newton 2.
- */
-function orderAt(sizes: ReadonlyArray<number | null>, j: number): number | null {
-  const [s0, s1, s2] = [sizes[j - 2], sizes[j - 1], sizes[j]];
-  if (!(s0 && s1 && s2 && s0 > 0 && s1 > 0 && s2 > 0)) {
-    return null;
-  }
-  const denominator = Math.log(s1 / s0);
-  const order = Math.log(s2 / s1) / denominator;
-  return Number.isFinite(order) && Math.abs(denominator) > 1e-9 ? order : null;
 }
 
 /** log₁₀ of the residual |f(xₖ)| against the step k, with the tolerance as a dashed line. */
@@ -473,12 +455,11 @@ function stepNumber(record: Iteration | undefined, index: number): number {
 }
 
 /** The table cells for one history row. */
-function rowValues(record: Iteration, index: number, sizes: ReadonlyArray<number | null>): string[] {
+function rowValues(record: Iteration, index: number, order: number | null): string[] {
   const s = strings();
-  const order = orderAt(sizes, index);
   return [
     String(stepNumber(record, index)),
-    formatNumber(record.estimate.x),
+    formatNumber(record.estimate.x, Math.min(TABLE_DECIMALS, estimateDecimals(record))),
     formatNumber(Math.abs(record.estimate.y)),
     record.size === null ? "—" : formatNumber(record.size),
     order === null ? "—" : formatNumber(roundSymmetric(order * 100) / 100),
@@ -583,11 +564,10 @@ function historyPanel(model: RootFindingModel): Node {
       pageLabel.string = `${index + 1} / ${pages}`;
       empty.visible = history.length === 0;
       const start = index * rowsPerPage;
-      const sizes = history.map((row) => row.size);
       const descriptions: string[] = [];
       for (const [i, row] of texts.entries()) {
         const record = history[start + i];
-        const values = record ? rowValues(record, start + i, sizes) : [];
+        const values = record ? rowValues(record, start + i, convergenceOrder(model.method, history, start + i)) : [];
         if (record) {
           descriptions.push(headerLabels.map((name, j) => `${name.value} ${values[j]}`).join(", "));
         }
@@ -631,25 +611,30 @@ function playPanel(model: RootFindingModel, predictFirstProperty: TReadOnlyPrope
     true,
   );
   const a11yResponses = StringManager.getInstance().getA11yStrings().common.responses;
+  const statusUtterance = new Utterance();
   const stepUtterance = new Utterance();
+  let steppingByHand = false;
   const step = button(
     s.stepStringProperty,
     () => {
+      steppingByHand = true;
       model.stepOnce();
+      steppingByHand = false;
       const { history, status } = model.runProperty.value;
+      const ended = status === "ready" || status === "working" ? "" : s[`${status}StringProperty`].value;
       const latest = history.at(-1);
       if (latest) {
-        stepUtterance.alert = StringUtils.fillIn(a11yResponses.stepPatternStringProperty.value, {
+        const taken = StringUtils.fillIn(a11yResponses.stepPatternStringProperty.value, {
           number: String(stepNumber(latest, history.length - 1)),
           kind: s[`${latest.kind}StringProperty`].value,
-          x: formatNumber(latest.estimate.x),
+          x: formatNumber(latest.estimate.x, estimateDecimals(latest)),
           residual: formatNumber(Math.abs(latest.estimate.y)),
         });
-        step.addAccessibleContextResponse(stepUtterance);
+        stepUtterance.alert = ended ? `${taken} ${ended}` : taken;
       } else {
-        stepUtterance.alert = s[`${status}StringProperty`].value;
-        step.addAccessibleContextResponse(stepUtterance);
+        stepUtterance.alert = ended;
       }
+      step.addAccessibleContextResponse(stepUtterance);
     },
     92,
   );
@@ -684,30 +669,42 @@ function playPanel(model: RootFindingModel, predictFirstProperty: TReadOnlyPrope
     [prediction.revealedProperty, predictFirstProperty],
     (committed, predictFirst) => committed || !predictFirst,
   );
-  const outcomeButtons = outcomes.map((outcome) =>
-    button(s[`${outcome}StringProperty`], () => prediction.commit(outcome), 76),
-  );
-  const feedbackProperty = new DerivedProperty(
-    [
-      prediction.verdictProperty,
-      s.predictRightStringProperty,
-      s.predictWrongStringProperty,
-      s.findsAnswerStringProperty,
-      s.failsAnswerStringProperty,
-    ],
-    (verdict) => {
-      const answer = prediction.answeredAs;
-      if (verdict === null || answer === null) {
-        return "";
-      }
-      return `${verdict === "right" ? s.predictRightStringProperty.value : s.predictWrongStringProperty.value} ${s[`${answer}AnswerStringProperty`].value}`;
-    },
-  );
+  const verdictUtterance = new Utterance();
+  const answer = (outcome: Outcome) => {
+    const hadFocus = outcomeButtons.some((choice) => choice.focused);
+    model.predict(outcome);
+    if (!prediction.revealedProperty.value) {
+      return;
+    }
+    // The question is hidden now, so focus and the verdict go to the controls that replaced it.
+    if (hadFocus) {
+      (step.enabled ? step : restart).focus();
+    }
+    verdictUtterance.alert = feedbackProperty.value;
+    playRow.addAccessibleContextResponse(verdictUtterance);
+  };
+  const outcomeButtons = outcomes.map((outcome) => button(s[`${outcome}StringProperty`], () => answer(outcome), 76));
+  // Until Apply, the question would be about a problem other than the one in the fields.
+  model.editsPendingProperty.link((pending) => {
+    for (const choice of outcomeButtons) {
+      choice.enabled = !pending;
+    }
+  });
+  const feedbackProperty = createFeedbackProperty(model);
   // The question takes the Step/Run/Restart row until it is answered, and the verdict then shows in
   // the status line, so the panels below keep their place.
   const question = new HBox({
     spacing: 8,
-    children: [label(s.predictOutcomeStringProperty, 14, SETUP_WIDTH - 2 * 76 - 16, true), ...outcomeButtons],
+    children: [
+      // Wraps, because the question is longer than the space beside the buttons in some languages.
+      new RichText(s.predictOutcomeStringProperty, {
+        font: new PhetFont({ size: 14, weight: "bold" }),
+        fill: Colors.textColorProperty,
+        lineWrap: SETUP_WIDTH - 2 * 76 - 16,
+        accessibleParagraph: null,
+      }),
+      ...outcomeButtons,
+    ],
   });
   const playRow = new HBox({ spacing: 8, children: [step, play, restart] });
   unlockedProperty.link((unlocked) => {
@@ -717,18 +714,12 @@ function playPanel(model: RootFindingModel, predictFirstProperty: TReadOnlyPrope
       model.pause();
     }
   });
-  const verdictUtterance = new Utterance();
-  feedbackProperty.lazyLink((feedback) => {
-    if (feedback) {
-      verdictUtterance.alert = feedback;
-      question.addAccessibleContextResponse(verdictUtterance);
-    }
-  });
   const statusKeys = [
     "ready",
     "working",
     "exact",
     "converged",
+    "precision",
     "invalidBracket",
     "undefined",
     "zeroSlope",
@@ -763,25 +754,33 @@ function playPanel(model: RootFindingModel, predictFirstProperty: TReadOnlyPrope
                 kind: s[`${latest.kind}StringProperty`].value,
               })
             : s[`${status}StringProperty`].value;
-      // Fixed-point iteration converges near a fixed point x* when |g′(x*)| < 1.
-      const g = model.runProperty.value.problem.auxiliary;
-      if (model.method === "fixedPoint" && latest && g) {
-        const slope = Math.abs(numericalDerivative(g)(latest.estimate.x));
-        state.string += `  ·  ${StringUtils.fillIn(s.mapSlopeStringProperty.value, { value: formatNumber(slope) })}`;
+      const mapSlope = mapSlopeText(model);
+      if (mapSlope) {
+        state.string += `  ·  ${mapSlope}`;
       }
+      state.accessibleParagraph = state.string;
       state.fill = active
         ? Colors.textColorProperty
-        : status === "exact" || status === "converged"
+        : foundRoot(status)
           ? Colors.functionCurveColorProperty
           : Colors.errorColorProperty;
     },
   );
+  let previousStatus = model.runProperty.value.status;
+  model.runProperty.lazyLink(({ status }) => {
+    // Step announces how the run ended together with the step itself.
+    if (status !== previousStatus && status !== "ready" && status !== "working" && !steppingByHand) {
+      statusUtterance.alert = s[`${status}StringProperty`];
+      state.addAccessibleContextResponse(statusUtterance);
+    }
+    previousStatus = status;
+  });
   return new RootFindingPanel(
     new VBox({
       align: "left",
       spacing: 8,
       children: [new Node({ children: [question, playRow] }), speedRow, state, explanation],
-      pdomOrder: [question, step, play, restart, speed, explanation],
+      pdomOrder: [question, step, play, restart, speed, state, explanation],
     }),
   );
 }
@@ -798,8 +797,15 @@ export class RootFindingScreenView extends ScreenView {
     const method: Method = model.method;
     const description = s[`${method}DescriptionStringProperty`];
     const { currentDetailsStringProperty } = StringManager.getInstance().getA11yStrings().common;
+    const feedbackProperty = createFeedbackProperty(model);
     const details = DerivedProperty.deriveAny(
-      [model.runProperty, model.appliedInputsProperty, currentDetailsStringProperty, ...Object.values(s)],
+      [
+        model.runProperty,
+        model.appliedInputsProperty,
+        feedbackProperty,
+        currentDetailsStringProperty,
+        ...Object.values(s),
+      ],
       () => {
         const { history, status, bracket } = model.runProperty.value;
         const applied = model.appliedInputsProperty.value;
@@ -811,17 +817,20 @@ export class RootFindingScreenView extends ScreenView {
         const construction = latest
           ? StringUtils.fillIn(s.detailStringProperty.value, {
               kind: s[`${latest.kind}StringProperty`].value,
-              x: formatNumber(latest.estimate.x),
+              x: formatNumber(latest.estimate.x, estimateDecimals(latest)),
               residual: formatNumber(Math.abs(latest.estimate.y)),
             })
           : "";
+        const decimals = latest && estimateDecimals(latest);
         const interval = bracket
           ? StringUtils.fillIn(s.bracketDetailStringProperty.value, {
-              a: formatNumber(bracket[0].x),
-              b: formatNumber(bracket[1].x),
+              a: formatNumber(bracket[0].x, decimals),
+              b: formatNumber(bracket[1].x, decimals),
             })
           : "";
-        return [current, construction, interval].filter(Boolean).join(" ");
+        // Like the status line, give the verdict only at the start of the run it judged.
+        const verdict = status === "ready" ? feedbackProperty.value : "";
+        return [current, verdict, construction, mapSlopeText(model), interval].filter(Boolean).join(" ");
       },
     );
     super({
@@ -869,16 +878,6 @@ export class RootFindingScreenView extends ScreenView {
         pdomOrder: [this.controls, this.graph, this.history, this.resetAll, menuLayer],
       }),
     );
-
-    const statusUtterance = new Utterance();
-    let previousStatus = model.runProperty.value.status;
-    model.runProperty.lazyLink(({ status }) => {
-      if (status !== previousStatus && status !== "ready" && status !== "working") {
-        statusUtterance.alert = s[`${status}StringProperty`];
-        this.addAccessibleContextResponse(statusUtterance);
-      }
-      previousStatus = status;
-    });
   }
 
   public override layout(viewBounds: Bounds2): void {

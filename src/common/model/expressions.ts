@@ -5,7 +5,9 @@ const functions = new Map<string, Expression>([
   ["sqrt", Math.sqrt],
   ["cbrt", Math.cbrt],
   ["exp", Math.exp],
+  // Both names mean the natural logarithm; the syntax help says so.
   ["log", Math.log],
+  ["ln", Math.log],
   ["sin", Math.sin],
   ["cos", Math.cos],
   ["tan", Math.tan],

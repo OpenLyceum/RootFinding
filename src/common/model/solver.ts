@@ -1,3 +1,4 @@
+import { ROOT_PROBE_GROWTH, ROOT_PROBE_STEPS, ROUNDING_STEPS } from "../../RootFindingConstants.js";
 import { ITERATION_LIMIT, isBracketed, type Method, type Problem, TOLERANCE } from "./problems.js";
 
 type Point = { x: number; y: number };
@@ -17,6 +18,7 @@ export type Status =
   | "working"
   | "exact"
   | "converged"
+  | "precision"
   | "invalidBracket"
   | "undefined"
   | "zeroSlope"
@@ -28,7 +30,10 @@ type StepKind = "initial" | "midpoint" | "tangent" | "chord" | "secant" | "cobwe
 export type Iteration = {
   estimate: Point;
   kind: StepKind;
+  /** Bracket width for the bracketing methods, |xₙ₊₁ − xₙ| for the open ones. */
   size: number | null;
+  /** Distance from the previous estimate; null on a bracketing method's first step. */
+  movement: number | null;
   bracket: Bracket | null;
   previousBracket: Bracket | null;
   slope: number | null;
@@ -37,6 +42,11 @@ export type Iteration = {
   second: Point | null;
   third: Point | null;
 };
+
+/** Whether a run that ends in this state has found a root. */
+export function foundRoot(status: Status): boolean {
+  return status === "exact" || status === "converged" || status === "precision";
+}
 
 function ordered(a: Point, b: Point): Bracket {
   return a.x <= b.x ? [a, b] : [b, a];
@@ -71,6 +81,7 @@ export class RootSolver {
   private d: Point;
   private bisected = true;
   private last: Point | null = null;
+  private previousEstimate: number | null = null;
   private count = 0;
   public status: Status = "ready";
   public bracket: Bracket | null = null;
@@ -78,7 +89,7 @@ export class RootSolver {
 
   private readonly method: Method;
   private readonly problem: Problem;
-  /** Convergence threshold on the residual and the step or bracket size. */
+  /** Convergence threshold on the residual and on the step or bracket size. */
   private readonly tolerance: number;
 
   public constructor(method: Method, problem: Problem, tolerance = TOLERANCE) {
@@ -103,6 +114,7 @@ export class RootSolver {
         estimate: exact,
         kind: "initial",
         size: null,
+        movement: null,
         bracket: null,
         previousBracket: null,
         slope: null,
@@ -171,7 +183,8 @@ export class RootSolver {
       case "falsePosition":
       case "secant":
         if (a.y === b.y || a.x === b.x) {
-          this.status = "zeroSlope";
+          const adjacent = Math.abs(a.x - b.x) <= this.rounding(b.x, ROOT_PROBE_STEPS);
+          this.status = adjacent && this.rootToRounding(b) ? "precision" : "zeroSlope";
           return null;
         }
         return { x: secant(a, b), kind: this.method === "secant" ? "secant" : "chord", from: a, second: b };
@@ -205,7 +218,38 @@ export class RootSolver {
     this.bracket = ordered(this.a, this.b);
   }
 
-  private determineStatus(estimate: Point, size: number, stationary: boolean): Status {
+  /** `steps` units of double-precision rounding at x. */
+  private rounding(x: number, steps: number): number {
+    return steps * Number.EPSILON * Math.abs(x);
+  }
+
+  /**
+   * True when f changes sign around the estimate and shrinks toward it, so the leftover residual
+   * is only rounding. Near a pole f grows toward the estimate, and at a jump it does not shrink.
+   */
+  private rootToRounding(estimate: Point): boolean {
+    const reach = this.rounding(estimate.x, ROOT_PROBE_STEPS);
+    const below = this.evaluate(estimate.x - reach);
+    const above = this.evaluate(estimate.x + reach);
+    return (
+      !sameSign(below, above) &&
+      Math.min(Math.abs(below.y), Math.abs(above.y)) >= ROOT_PROBE_GROWTH * Math.abs(estimate.y)
+    );
+  }
+
+  /** Whether the estimate can no longer improve in double precision and sits on a root. */
+  private atPrecisionLimit(estimate: Point, movement: number | null, stationary: boolean, fixedResidual: number) {
+    // A bracket halves until the next midpoint is one of its endpoints; the other methods settle.
+    const halving = this.method === "bisection" || this.method === "brent";
+    const cycling = !this.bracket && this.last?.x === estimate.x;
+    const still = this.rounding(estimate.x, cycling ? ROOT_PROBE_STEPS : ROUNDING_STEPS);
+    const settled = stationary || (!halving && movement !== null && movement <= still);
+    return (
+      settled && Math.abs(fixedResidual) <= this.rounding(estimate.x, ROUNDING_STEPS) && this.rootToRounding(estimate)
+    );
+  }
+
+  private determineStatus(estimate: Point, size: number, movement: number | null, stationary: boolean): Status {
     const fixedResidual = this.method === "fixedPoint" ? (this.problem.auxiliary?.(estimate.x) ?? NaN) - estimate.x : 0;
     const residual = Math.abs(estimate.y);
     if (!Number.isFinite(fixedResidual)) {
@@ -214,8 +258,14 @@ export class RootSolver {
     if (residual === 0 && fixedResidual === 0) {
       return "exact";
     }
-    if (size <= this.tolerance && residual <= this.tolerance && Math.abs(fixedResidual) <= this.tolerance) {
+    // One end of a False Position bracket usually stays put, so its width need not shrink.
+    // Judge that method by how far the estimate moved.
+    const change = this.method === "falsePosition" ? Math.min(size, movement ?? Infinity) : size;
+    if (change <= this.tolerance && residual <= this.tolerance && Math.abs(fixedResidual) <= this.tolerance) {
       return "converged";
+    }
+    if (this.atPrecisionLimit(estimate, movement, stationary, fixedResidual)) {
+      return "precision";
     }
     if (this.method === "fixedPoint" && fixedResidual === 0 && residual > this.tolerance) {
       return "inconsistent";
@@ -254,9 +304,24 @@ export class RootSolver {
       this.b = estimate;
     }
     const size = this.bracket ? this.bracket[1].x - this.bracket[0].x : Math.abs(x - b.x);
+    const previousEstimate = this.bracket ? this.previousEstimate : b.x;
+    const movement = previousEstimate === null ? null : Math.abs(x - previousEstimate);
+    this.previousEstimate = x;
     this.count++;
-    this.status = this.determineStatus(estimate, size, stationary);
+    this.status = this.determineStatus(estimate, size, movement, stationary);
     this.last = b;
-    return { estimate, kind, size, bracket: this.bracket, previousBracket, from, second, third, slope, fallback };
+    return {
+      estimate,
+      kind,
+      size,
+      movement,
+      bracket: this.bracket,
+      previousBracket,
+      from,
+      second,
+      third,
+      slope,
+      fallback,
+    };
   }
 }
